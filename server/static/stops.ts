@@ -7,7 +7,19 @@ export interface StopRow {
   stopName: string;
   lat: number;
   lon: number;
+  stopCode: string | null;
 }
+
+/** Full stops.txt row with the field names used by the /api/stops Postgres rows. */
+export interface StopIndexRow {
+  stopId: string;
+  stopName: string;
+  stopLat: number;
+  stopLon: number;
+  stopCode: string | null;
+}
+
+export type StopsIndex = Record<string, StopIndexRow>;
 
 export function parseStopRows(csv: string): StopRow[] {
   const rows: StopRow[] = [];
@@ -16,14 +28,36 @@ export function parseStopRows(csv: string): StopRow[] {
     const lat = Number(raw.stop_lat);
     const lon = Number(raw.stop_lon);
     if (!stopId || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const stopCode = raw.stop_code?.trim() || null;
     rows.push({
       stopId,
       stopName: raw.stop_name?.trim() || stopId,
       lat,
       lon,
+      stopCode,
     });
   }
   return rows;
+}
+
+/** Indexes every parsed stops.txt row by stopId, including unserved stops. */
+export function buildStopsIndex(stopRows: StopRow[]): StopsIndex {
+  const index: StopsIndex = {};
+  for (const row of stopRows) {
+    index[row.stopId] = {
+      stopId: row.stopId,
+      stopName: row.stopName,
+      stopLat: row.lat,
+      stopLon: row.lon,
+      stopCode: row.stopCode,
+    };
+  }
+  return index;
+}
+
+/** Parses stops.txt into a stopId-keyed index without trip-serving filtering. */
+export function parseStopsIndex(csv: string): StopsIndex {
+  return buildStopsIndex(parseStopRows(csv));
 }
 
 function collectRouteStops(

@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { parseCsv } from "../gtfs-csv";
 import { buildShapeBundle, buildTripBundle } from "./bundle";
 import type { ShapeBundleV2, StopBundleV2, TripBundleV2 } from "../../shared/contract";
 import { parseFeedDates, parseFeedVersion, parseShapeRows, parseTripRows, type StaticFeedDates } from "./rows";
 import { deriveStaticVersion } from "./version";
 import { parseServedStopIds } from "./stop-serving";
-import { buildStopBundle, parseStopRows } from "./stops";
+import { buildStopBundle, buildStopsIndex, parseStopRows, type StopsIndex } from "./stops";
+import { parseRoutesCatalog, type RoutesCatalog } from "./routes";
 
 export interface StaticSnapshotInput {
   feedInfo: string;
@@ -21,6 +21,10 @@ export interface StaticSnapshot {
   staticVersion: string;
   shapes: ShapeBundleV2;
   trips: TripBundleV2;
+  /** routeId -> routes.txt row, parsed from the same routes.txt hashed into staticVersion. */
+  routesCatalog: RoutesCatalog;
+  /** stopId -> every stops.txt row, including stops not served by any trip. */
+  stopsIndex: StopsIndex;
   stops?: StopBundleV2;
   /** tripId -> stopIds served, from stop_times.txt when supplied. */
   servedStopIdsByTrip?: Record<string, string[]>;
@@ -31,15 +35,6 @@ export interface StaticSnapshot {
 function readOptional(dir: string, file: string): string {
   const full = path.join(dir, file);
   return fs.existsSync(full) ? fs.readFileSync(full, "utf-8") : "";
-}
-
-function parseRouteIds(csv: string): string[] {
-  const ids = new Set<string>();
-  for (const row of parseCsv(csv)) {
-    const id = row.route_id?.trim();
-    if (id) ids.add(id);
-  }
-  return [...ids];
 }
 
 /** Builds the full v2 shape/trip bundle pair from raw GTFS file contents. */
@@ -53,18 +48,22 @@ export function buildStaticSnapshot(input: StaticSnapshotInput): StaticSnapshot 
   });
   const shapeRows = parseShapeRows(input.shapes);
   const tripRows = parseTripRows(input.trips);
-  const routeIds = parseRouteIds(input.routes);
+  const routesCatalog = parseRoutesCatalog(input.routes);
+  const routeIds = Object.keys(routesCatalog);
+  const stopRows = input.stops === undefined ? undefined : parseStopRows(input.stops);
   const snapshot: StaticSnapshot = {
     staticVersion,
     shapes: buildShapeBundle(shapeRows, tripRows, staticVersion, routeIds),
     trips: buildTripBundle(tripRows, staticVersion),
+    routesCatalog,
+    stopsIndex: buildStopsIndex(stopRows ?? []),
     feedDates: parseFeedDates(input.feedInfo),
   };
   if (input.stopTimes !== undefined) {
     snapshot.servedStopIdsByTrip = parseServedStopIds(input.stopTimes);
-    if (input.stops !== undefined) {
+    if (stopRows !== undefined) {
       snapshot.stops = buildStopBundle(
-        parseStopRows(input.stops),
+        stopRows,
         tripRows,
         snapshot.servedStopIdsByTrip,
         staticVersion,
