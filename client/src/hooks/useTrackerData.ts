@@ -39,7 +39,8 @@ export function useTrackerData() {
       live: { pollMs: VEHICLE_POLL_INTERVAL },
     })
   );
-  const { vehicles, updatedAt, connected, hasSnapshot } = useVehicleSnapshots(source);
+  const { vehicles, updatedAt, feedTimeMs, freshness, connected, hasSnapshot } =
+    useVehicleSnapshots(source);
   const { data: routesData, isLoading: routesLoading } = useQuery<RoutesResponse>({
     queryKey: ["/api/routes"],
   });
@@ -60,6 +61,8 @@ export function useTrackerData() {
     vehiclesLoading: !hasSnapshot,
     trafficLoading,
     vehiclesDataUpdatedAt: updatedAt,
+    feedTimeMs,
+    freshness,
     wsConnected: connected,
   };
 }

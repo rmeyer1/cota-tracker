@@ -10,6 +10,9 @@ export * from "./sourceParams";
 export * from "./fixtureSource";
 export * from "./legacyVehicles";
 export * from "./liveAdapter";
+export * from "./freshness";
+export * from "./clockSkew";
+export * from "./snapshotDedupe";
 
 export interface CreateSourceOptions {
   live?: LiveSourceOptions;
