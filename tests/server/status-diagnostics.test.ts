@@ -68,25 +68,38 @@ describe("describeWs", () => {
   });
 });
 
+const NO_WS = {
+  available: false,
+  clientCount: 0,
+  v2Available: false,
+  v2ClientCount: 0,
+  totalClientCount: 0,
+};
+
+function healthyApp() {
+  const feedTimeMs = NOW_MS - 12_000;
+  const app = express();
+  registerStatusRoute(app, {
+    dbHealth: async () => ({ ok: true, latencyMs: 4, postgis: "3.4.0" }),
+    redisHealth: async () => ({ ok: true, configured: true, latency: 2 }),
+    hasData: async () => true,
+    now: () => NOW_MS,
+    feedTimeMs: () => feedTimeMs,
+    tripFeedTimeMs: () => NOW_MS - 20_000,
+    ws: () => ({
+      available: true,
+      clientCount: 1,
+      v2Available: true,
+      v2ClientCount: 2,
+      totalClientCount: 3,
+    }),
+  });
+  return { app, feedTimeMs };
+}
+
 describe("/api/status diagnostics", () => {
   it("exposes feed age, feedTime, WS counts and DB/Redis latency", async () => {
-    const feedTimeMs = NOW_MS - 12_000;
-    const app = express();
-    registerStatusRoute(app, {
-      dbHealth: async () => ({ ok: true, latencyMs: 4, postgis: "3.4.0" }),
-      redisHealth: async () => ({ ok: true, configured: true, latency: 2 }),
-      hasData: async () => true,
-      now: () => NOW_MS,
-      feedTimeMs: () => feedTimeMs,
-      tripFeedTimeMs: () => NOW_MS - 20_000,
-      ws: () => ({
-        available: true,
-        clientCount: 1,
-        v2Available: true,
-        v2ClientCount: 2,
-        totalClientCount: 3,
-      }),
-    });
+    const { app, feedTimeMs } = healthyApp();
     const { server, url } = await listen(app);
     const response = await fetch(`${url}/api/status`);
     const body = await response.json();
@@ -100,9 +113,13 @@ describe("/api/status diagnostics", () => {
     expect(body.lastRealtimeUpdate).toBe(feedTimeMs);
     expect(body.feeds.vehicles.feedAgeMs).toBe(12_000);
     expect(body.feeds.tripUpdates.feedAgeMs).toBe(20_000);
-    expect(body.ws.clientCount).toBe(1);
-    expect(body.ws.v2ClientCount).toBe(2);
-    expect(body.ws.totalClientCount).toBe(3);
+    expect(body.ws).toEqual({
+      available: true,
+      clientCount: 1,
+      v2Available: true,
+      v2ClientCount: 2,
+      totalClientCount: 3,
+    });
     expect(body.latency).toEqual({ db: 4, redis: 2 });
     server.close();
   });
@@ -116,13 +133,7 @@ describe("/api/status diagnostics", () => {
       now: () => NOW_MS,
       feedTimeMs: () => 0,
       tripFeedTimeMs: () => 0,
-      ws: () => ({
-        available: false,
-        clientCount: 0,
-        v2Available: false,
-        v2ClientCount: 0,
-        totalClientCount: 0,
-      }),
+      ws: () => NO_WS,
     });
     const { server, url } = await listen(app);
     const response = await fetch(`${url}/api/status`);
@@ -132,7 +143,7 @@ describe("/api/status diagnostics", () => {
     expect(response.headers.get("retry-after")).toBe("5");
     expect(body.status).toBe("degraded");
     expect(body.feedAgeMs).toBeNull();
-    expect(body.latency).toEqual({ db: 1500, redis: null });
+    expect(body.latency).toEqual({ db: null, redis: null });
     server.close();
   });
 });

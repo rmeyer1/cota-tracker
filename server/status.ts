@@ -79,7 +79,10 @@ async function buildStatus(deps: StatusDeps) {
     status: db.ok ? "ok" : "degraded",
     db,
     redis,
-    latency: { db: db.latencyMs ?? null, redis: redis.latency ?? null },
+    latency: {
+      db: db.ok ? db.latencyMs ?? null : null,
+      redis: redis.ok ? redis.latency ?? null : null,
+    },
     ws,
   };
 }
