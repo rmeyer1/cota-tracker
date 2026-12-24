@@ -5,7 +5,7 @@ import {
   type TripUpdateV2,
 } from "../../shared/contract";
 import type { RawStopTimeUpdate, RawTripUpdate } from "../gtfs-realtime-types";
-import { MAX_ROUTE_STOP_UPDATES } from "../limits";
+import { MAX_ROUTE_STOP_UPDATES, MAX_ROUTE_TRIPS } from "../limits";
 
 export interface TripUpdatesBuildOptions {
   feedTimeMs: number;
@@ -70,11 +70,12 @@ export function buildTripUpdatesFeed(
     trips.push(trip);
   }
   trips.sort((a, b) => a.tripId.localeCompare(b.tripId));
+  const routeFiltered = Boolean(options.routeId && !options.tripId);
   return tripUpdatesFeedV2Schema.parse({
     v: 2,
     feedTime: Math.max(0, Math.floor(options.feedTimeMs / 1000)),
     serverTime: Math.max(0, Math.trunc(options.serverTime)),
     staticVersion: options.staticVersion,
-    tripUpdates: trips,
+    tripUpdates: routeFiltered ? trips.slice(0, MAX_ROUTE_TRIPS) : trips,
   });
 }

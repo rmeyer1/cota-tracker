@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { acceptTripUpdatesFeed, resetLiveState } from "../../../server/cache/liveState";
 import { filterLegacyTripUpdates } from "../../../server/delivery/tripUpdatesTrim";
-import { MAX_ROUTE_STOP_UPDATES } from "../../../server/limits";
+import { MAX_ROUTE_STOP_UPDATES, MAX_ROUTE_TRIPS } from "../../../server/limits";
 import type { TripUpdate } from "../../../server/gtfs-realtime-types";
 import { fixtureUpdates, request, serveV1 } from "./helpers";
 
@@ -63,13 +63,36 @@ describe("v1 /api/trip-updates filtering and trimming", () => {
     expect(body.updates).toEqual(fixtureUpdates);
     server.close();
   });
+});
 
-  it("sorts stops and caps route-filtered stop updates", () => {
-    const updates = [
-      { tripId: "T1", routeId: "010", stopTimeUpdates: [stop(200, "S2", 2), stop(100, "S1", 1)] },
-    ];
+describe("route-filtered trip update caps", () => {
+  function cappedUpdates(): TripUpdate[] {
+    return Array.from({ length: MAX_ROUTE_TRIPS + 5 }, (_, i) => ({
+      tripId: `T${String(i).padStart(3, "0")}`,
+      routeId: "010",
+      stopTimeUpdates: Array.from({ length: MAX_ROUTE_STOP_UPDATES + 3 }, (__, j) =>
+        stop(200 + j, `S${MAX_ROUTE_STOP_UPDATES + 3 - j}`, MAX_ROUTE_STOP_UPDATES + 3 - j),
+      ),
+    }));
+  }
+
+  it("caps route-filtered trips and sorts and caps stops", () => {
+    const updates = cappedUpdates();
     const filtered = filterLegacyTripUpdates(updates, { routeId: "010", tripId: null });
-    expect(filtered[0].stopTimeUpdates.map((s) => s.stopSequence)).toEqual([1, 2]);
-    expect(filtered).toHaveLength(1);
+    expect(filtered.map((u) => u.tripId)).toEqual(
+      updates.slice(0, MAX_ROUTE_TRIPS).map((u) => u.tripId),
+    );
+    expect(filtered[0].stopTimeUpdates.map((s) => s.stopSequence)).toEqual(
+      Array.from({ length: MAX_ROUTE_STOP_UPDATES }, (_, i) => i + 1),
+    );
+  });
+
+  it("keeps a trip filter untrimmed even when routeId is also present", () => {
+    const updates = Array.from({ length: MAX_ROUTE_STOP_UPDATES + 4 }, (_, i) =>
+      stop(100 + i, `S${i + 1}`, i + 1),
+    );
+    const all = [{ tripId: "T1", routeId: "010", stopTimeUpdates: updates }];
+    const filtered = filterLegacyTripUpdates(all, { routeId: "010", tripId: "T1" });
+    expect(filtered).toEqual(all);
   });
 });

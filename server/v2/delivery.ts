@@ -13,9 +13,10 @@ export interface V2DeliveryDeps extends V2SourceDeps {
 }
 
 function filterTag(routeId: string | null, tripId: string | null): string {
-  if (routeId) return `-r${encodeURIComponent(routeId)}`;
-  if (tripId) return `-t${encodeURIComponent(tripId)}`;
-  return "";
+  const parts: string[] = [];
+  if (routeId) parts.push(`-r${encodeURIComponent(routeId)}`);
+  if (tripId) parts.push(`-t${encodeURIComponent(tripId)}`);
+  return parts.join("");
 }
 
 /** Registers additive v2 realtime endpoints; v1 routes stay untouched. */
