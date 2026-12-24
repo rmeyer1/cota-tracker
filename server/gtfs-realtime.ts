@@ -6,14 +6,18 @@ import {
   isRedisAvailable,
 } from "./redis-cache";
 import { broadcastVehicleUpdate, type VehicleSnapshot } from "./websocket";
-import { createFeedCache } from "./cache/feedCache";
+import { createFeedCache, readFeedTime } from "./cache/feedCache";
 import { createFeedPoller } from "./cache/feedPoller";
 import {
   decodeAlertFeed,
   decodeTripFeed,
   decodeVehicleFeed,
 } from "./gtfs-realtime-decoders";
+import { emitVehicleFeedUpdate } from "./feed-events";
+import { toLegacyVehicles, toLegacyTripUpdates } from "./v1-adapter";
 import type {
+  RawTripUpdate,
+  RawVehiclePosition,
   ServiceAlert,
   TripUpdate,
   VehiclePosition,
@@ -30,25 +34,30 @@ const VEHICLE_POSITIONS_URL = "https://gtfs-rt.cota.vontascloud.com/TMGTFSRealTi
 const TRIP_UPDATES_URL = "https://gtfs-rt.cota.vontascloud.com/TMGTFSRealTimeWebService/TripUpdate/TripUpdates.pb";
 const ALERTS_URL = "https://gtfs-rt.cota.vontascloud.com/TMGTFSRealTimeWebService/Alert/Alerts.pb";
 
-// In-memory cache
+// Raw honest decode feeds v2; legacy v1 shapes stay cached for v1 endpoints.
+let rawVehicles: RawVehiclePosition[] = [];
 let cachedVehicles: VehiclePosition[] = [];
+let rawTripUpdates: RawTripUpdate[] = [];
 let cachedTripUpdates: TripUpdate[] = [];
 let cachedAlerts: ServiceAlert[] = [];
 let lastFetchTime = 0;
+let lastTripUpdatesFetchTime = 0;
 
-const vehicleFeedCache = createFeedCache<VehiclePosition>();
+const vehicleFeedCache = createFeedCache<RawVehiclePosition>();
 
-const vehiclePoller = createFeedPoller<VehiclePosition>({
+const vehiclePoller = createFeedPoller<RawVehiclePosition>({
   url: VEHICLE_POSITIONS_URL,
   cache: vehicleFeedCache,
   decode: decodeVehicleFeed,
   log: (message) => console.warn(message),
   onUpdate: async (update) => {
-    cachedVehicles = update.items;
+    rawVehicles = update.items;
+    cachedVehicles = toLegacyVehicles(update.items);
     lastFetchTime = update.feedTime > 0 ? update.feedTime * 1000 : Date.now();
     console.log(`[GTFS-RT] Fetched ${update.items.length} vehicle positions`);
-    broadcastVehicleUpdate(update.items, lastFetchTime);
-    await cacheVehicles(update.items, update.feedTime);
+    broadcastVehicleUpdate(cachedVehicles, lastFetchTime);
+    emitVehicleFeedUpdate(lastFetchTime);
+    await cacheVehicles(cachedVehicles, update.feedTime);
     if (isRedisAvailable()) await publishVehicleUpdate(lastFetchTime);
   },
 });
@@ -70,10 +79,12 @@ export async function fetchTripUpdates(): Promise<TripUpdate[]> {
     }
 
     const decoded = decodeTripFeed(Buffer.from(await response.arrayBuffer()));
-    cachedTripUpdates = decoded.items;
+    rawTripUpdates = decoded.items;
+    cachedTripUpdates = toLegacyTripUpdates(decoded.items);
+    const headerSeconds = readFeedTime(decoded.header as { timestamp?: unknown });
+    lastTripUpdatesFetchTime = headerSeconds > 0 ? headerSeconds * 1000 : 0;
     console.log(`[GTFS-RT] Fetched ${cachedTripUpdates.length} trip updates`);
 
-    // Cache in Redis
     await cacheTripUpdates(cachedTripUpdates);
 
     return cachedTripUpdates;
@@ -91,6 +102,14 @@ export function getCachedTripUpdates(): TripUpdate[] {
   return cachedTripUpdates;
 }
 
+export function getRawVehicles(): RawVehiclePosition[] {
+  return rawVehicles;
+}
+
+export function getRawTripUpdates(): RawTripUpdate[] {
+  return rawTripUpdates;
+}
+
 export function getCachedAlerts(): ServiceAlert[] {
   return cachedAlerts;
 }
@@ -99,7 +118,11 @@ export function getLastFetchTime(): number {
   return lastFetchTime;
 }
 
-/** Snapshot for WS push-on-connect; null until the first vehicle feed arrives. */
+export function getLastTripUpdatesFetchTime(): number {
+  return lastTripUpdatesFetchTime;
+}
+
+/** Snapshot for v1 WS push-on-connect; null until the first vehicle feed arrives. */
 export function getVehicleSnapshot(): VehicleSnapshot | null {
   const current = vehicleFeedCache.current();
   if (!current || lastFetchTime <= 0) return null;
@@ -118,7 +141,6 @@ export async function fetchServiceAlerts(): Promise<ServiceAlert[]> {
     cachedAlerts = decoded.items;
     console.log(`[GTFS-RT] Fetched ${cachedAlerts.length} service alerts`);
 
-    // Cache in Redis
     await cacheAlerts(cachedAlerts);
 
     return cachedAlerts;
@@ -134,12 +156,10 @@ let pollInterval: NodeJS.Timeout | null = null;
 export function startPolling(intervalMs = 15000): void {
   console.log(`[GTFS-RT] Starting real-time polling every ${intervalMs / 1000}s`);
 
-  // Fetch immediately
   fetchVehiclePositions();
   fetchTripUpdates();
   fetchServiceAlerts();
 
-  // Then poll
   pollInterval = setInterval(async () => {
     await fetchVehiclePositions();
     await fetchTripUpdates();

@@ -2,21 +2,25 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseCsv } from "../gtfs-csv";
 import { buildShapeBundle, buildTripBundle } from "./bundle";
-import type { ShapeBundleV2, TripBundleV2 } from "./contract";
+import type { ShapeBundleV2, TripBundleV2 } from "../../shared/contract";
 import { parseFeedVersion, parseShapeRows, parseTripRows } from "./rows";
 import { deriveStaticVersion } from "./version";
+import { parseServedStopIds } from "./stop-serving";
 
 export interface StaticSnapshotInput {
   feedInfo: string;
   shapes: string;
   trips: string;
   routes: string;
+  stopTimes?: string;
 }
 
 export interface StaticSnapshot {
   staticVersion: string;
   shapes: ShapeBundleV2;
   trips: TripBundleV2;
+  /** tripId -> stopIds served, from stop_times.txt when supplied. */
+  servedStopIdsByTrip?: Record<string, string[]>;
 }
 
 function readOptional(dir: string, file: string): string {
@@ -45,11 +49,15 @@ export function buildStaticSnapshot(input: StaticSnapshotInput): StaticSnapshot 
   const shapeRows = parseShapeRows(input.shapes);
   const tripRows = parseTripRows(input.trips);
   const routeIds = parseRouteIds(input.routes);
-  return {
+  const snapshot: StaticSnapshot = {
     staticVersion,
     shapes: buildShapeBundle(shapeRows, tripRows, staticVersion, routeIds),
     trips: buildTripBundle(tripRows, staticVersion),
   };
+  if (input.stopTimes !== undefined) {
+    snapshot.servedStopIdsByTrip = parseServedStopIds(input.stopTimes);
+  }
+  return snapshot;
 }
 
 /** Reads GTFS text files from a directory (e.g. committed gtfs-data/ or extracted zip). */
@@ -57,10 +65,15 @@ export function loadStaticSnapshotFromDir(dir: string): StaticSnapshot | null {
   const shapes = readOptional(dir, "shapes.txt");
   const trips = readOptional(dir, "trips.txt");
   if (!shapes || !trips) return null;
+  const stopTimesPath = path.join(dir, "stop_times.txt");
+  const stopTimes = fs.existsSync(stopTimesPath)
+    ? fs.readFileSync(stopTimesPath, "utf-8")
+    : undefined;
   return buildStaticSnapshot({
     feedInfo: readOptional(dir, "feed_info.txt"),
     shapes,
     trips,
     routes: readOptional(dir, "routes.txt"),
+    stopTimes,
   });
 }

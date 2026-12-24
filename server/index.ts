@@ -3,6 +3,9 @@ import express from "express";
 import cors from "cors";
 import { registerRoutes } from "./routes";
 import { registerStaticV2Routes } from "./static-api";
+import { registerRealtimeV2Routes } from "./v2/delivery";
+import { createV2Source } from "./v2/source";
+import { initV2WebSocket } from "./v2/ws";
 import { startStaticSubsystem } from "./static/startup";
 import { serveStatic } from "./static";
 import { createServer } from "http";
@@ -44,7 +47,10 @@ installRequestGuards(app);
 
 (async () => {
   await registerRoutes(httpServer, app);
+  const v2Source = createV2Source();
+  registerRealtimeV2Routes(app, { source: v2Source });
   registerStaticV2Routes(app);
+  initV2WebSocket(httpServer, () => v2Source.snapshot());
   startStaticSubsystem();
   installErrorHandler(app);
 
