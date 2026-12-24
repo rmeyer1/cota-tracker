@@ -1,14 +1,9 @@
 import type { Express, NextFunction, Request, Response } from "express";
-import {
-  classifyDbError,
-  dbUnavailableBody,
-  isDbUnavailableError,
-  responseTimeoutMs,
-} from "./db";
 
 const RETRY_AFTER_HEADER = "Retry-After";
 const REQUEST_TIMEOUT_CODE = "REQUEST_TIMEOUT";
 const REQUEST_TIMEOUT_MESSAGE = "Request timed out";
+const DEFAULT_RESPONSE_TIMEOUT_MS = 1800;
 
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
@@ -18,6 +13,12 @@ export function log(message: string, source = "express") {
     hour12: true,
   });
   console.log(`${formattedTime} [${source}] ${message}`);
+}
+
+/** Hard upper bound for API responses; overridable via API_RESPONSE_TIMEOUT_MS. */
+export function responseTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const parsed = Number(env.API_RESPONSE_TIMEOUT_MS);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : DEFAULT_RESPONSE_TIMEOUT_MS;
 }
 
 /** Logs method, path, status and duration only — never response bodies. */
@@ -62,18 +63,12 @@ export function apiResponseTimeout(timeoutMs: number = responseTimeoutMs()) {
   };
 }
 
-/** Maps DB failures to structured 503 JSON; other errors keep the v1 shape. */
+/** Maps handler errors to JSON responses without leaking internals. */
 export function apiErrorHandler() {
   return (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (res.headersSent) {
       if (!res.writableEnded) res.end();
       return;
-    }
-    const mapped = classifyDbError(err);
-    if (isDbUnavailableError(mapped)) {
-      console.error(`[API] Database unavailable (${mapped.code}): ${mapped.message}`);
-      res.setHeader(RETRY_AFTER_HEADER, mapped.retryAfterSeconds);
-      return res.status(503).json(dbUnavailableBody(mapped));
     }
     const status =
       (err as { status?: number; statusCode?: number })?.status ??

@@ -21,7 +21,7 @@ function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number):
 
 /**
  * Linear haversine scan over the in-memory stops index, matching the retired
- * PostGIS query: radius in km, distance in meters, ascending, LIMIT 20.
+ * Matches the former PostGIS query: radius in km, distance in meters, ascending, LIMIT 20.
  */
 export function findNearbyStops(
   stopsIndex: StopsIndex,

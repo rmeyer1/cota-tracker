@@ -8,7 +8,6 @@ export interface RefreshDeps {
   store: StaticBundleStore;
   probe: (previous: UpstreamProbe | null) => Promise<UpstreamProbe>;
   reload: () => Promise<StaticSnapshot | null>;
-  persistVersion?: (version: string) => Promise<void>;
   persistMarker?: (probe: UpstreamProbe) => Promise<void>;
   now?: () => number;
   log?: (message: string) => void;
@@ -70,7 +69,6 @@ export function createStaticRefresher(deps: RefreshDeps): StaticRefresher {
       return { refreshed: false, reason: "same-version", staticVersion: snapshot.staticVersion };
     }
     deps.store.set(snapshot);
-    await deps.persistVersion?.(snapshot.staticVersion);
     await deps.persistMarker?.(next);
     deps.log?.(`[Static] Loaded static version ${snapshot.staticVersion}`);
     return { refreshed: true, reason: "changed", staticVersion: snapshot.staticVersion };

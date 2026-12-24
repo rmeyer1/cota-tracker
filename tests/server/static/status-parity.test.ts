@@ -63,21 +63,47 @@ describe("static status catalog and parity (#78)", () => {
   });
 });
 
-describe("v1 static delivery stays off Postgres", () => {
-  const serverDir = path.resolve(import.meta.dirname, "..", "..", "..", "server");
+describe("server has no Postgres/drizzle runtime dependency", () => {
+  const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
 
-  it("does not import storage or Postgres in v1 static handlers", () => {
-    for (const rel of [
-      "delivery/staticRoutes.ts",
-      "delivery/etaRoutes.ts",
-      "delivery/etaService.ts",
-      "static/nearby.ts",
-      "static/v1-reads.ts",
-    ]) {
-      const source = fs.readFileSync(path.join(serverDir, rel), "utf8");
-      expect(source, rel).not.toMatch(/from\s+["'][^"']*storage["']/);
-      expect(source, rel).not.toMatch(/from\s+["']pg["']/);
-      expect(source, rel).not.toMatch(/drizzle/);
+  function sourceFiles(dir: string): string[] {
+    const files: string[] = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) files.push(...sourceFiles(full));
+      else if (entry.name.endsWith(".ts")) files.push(full);
     }
+    return files;
+  }
+
+  it("never imports db, storage, pg or drizzle-orm under server/ or shared/", () => {
+    const files = [
+      ...sourceFiles(path.join(repoRoot, "server")),
+      ...sourceFiles(path.join(repoRoot, "shared")),
+    ];
+    expect(files.length).toBeGreaterThan(20);
+    for (const file of files) {
+      const source = fs.readFileSync(file, "utf8");
+      const rel = path.relative(repoRoot, file);
+      expect(source, rel).not.toMatch(/from\s+["'](?:[^"']*\/)?(?:db|storage)["']/);
+      expect(source, rel).not.toMatch(/from\s+["']pg["']/);
+      expect(source, rel).not.toMatch(/from\s+["']drizzle-orm(?:\/[^"']*)?["']/);
+      expect(source, rel).not.toMatch(/require\(\s*["'](?:pg|drizzle-orm)/);
+    }
+  });
+
+  it("removed the Postgres schema, migrations and drizzle config", () => {
+    for (const rel of ["shared/schema.ts", "drizzle.config.ts", "server/db.ts", "server/storage.ts", "server/gtfs-db-import.ts", "server/gtfs-version.ts"]) {
+      expect(fs.existsSync(path.join(repoRoot, rel)), rel).toBe(false);
+    }
+  });
+
+  it("does not declare Postgres/Drizzle packages in package.json", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+    const all = { ...pkg.dependencies, ...pkg.devDependencies };
+    for (const gone of ["pg", "@types/pg", "drizzle-orm", "drizzle-kit", "drizzle-zod"]) {
+      expect(all[gone], gone).toBeUndefined();
+    }
+    expect(pkg.scripts["db:push"]).toBeUndefined();
   });
 });

@@ -2,17 +2,19 @@
 
 Live COTA (Central Ohio Transit Authority) bus tracker for Columbus, Ohio. A
 MapLibre GL JS map shows live vehicle positions, route shapes, stops and ETAs
-from COTA's public GTFS and GTFS-Realtime feeds, served by an Express API with
-an optional Postgres/PostGIS store and Redis cache.
+from COTA's public GTFS and GTFS-Realtime feeds, served by an Express API that
+reads static GTFS from an in-memory bundle and uses an optional Redis cache.
+No database is required or used.
 
 ## Quick start (local-first)
 
 1. Install dependencies: `npm ci`.
 2. Optional: copy `.env.example` to `.env` and fill in placeholders (see
    [Environment variables](#environment-variables)). Startup is local-first:
-   with no `DATABASE_URL` the server still boots, serves `/api/status` (503
-   while the DB is unavailable), fetches live GTFS-RT feeds and serves the v2
-   static bundles from the committed `gtfs-data/` directory.
+   the server needs no database, serves `/api/status` (`200` while the static
+   bundle is loaded and feeds are fresh), fetches live GTFS-RT feeds and serves
+   all v1/v2 static endpoints from the in-memory bundle built from the committed
+   `gtfs-data/` directory.
 3. Start the app. `npm run dev` runs `NODE_ENV=development tsx server/index.ts`
    and serves the Vite middleware plus the API on `http://localhost:5000`
    (`PORT` overrides the port). FE-1 repaired this script; it starts and serves
@@ -21,22 +23,18 @@ an optional Postgres/PostGIS store and Redis cache.
 4. The v1 static reads (`/api/routes`, `/api/routes/:routeId`, `/api/stops`,
    `/api/stops/nearby`, `/api/eta`) are served from the same in-memory GTFS
    bundle as v2 and answer a structured 503 while the bundle is still loading;
-   they never read Postgres. For the legacy Postgres import path, create a
-   database with the PostGIS extension, set `DATABASE_URL`, then apply
-   `migrations/0000_init_postgis.sql` and `migrations/0001_gtfs_meta.sql`
-   (or `npm run db:push`). The server imports the static GTFS feed into
-   Postgres on first startup and skips the re-import while the stored
-   `staticVersion` matches.
+   they never read a database. The Postgres/PostGIS import path and its
+   `gtfs_meta` marker have been retired (#83), so there is no database setup,
+   migration, or `DATABASE_URL` to configure.
 5. Verify: `npm run verify` (see [Guardrails](#modular-code-guardrails)).
 
 Expected startup log lines include `[Redis] REDIS_URL not set, running without
 Redis cache`, `[WS] WebSocket server initialized on /ws/vehicles` and
-`[Static] Serving static version <version>`; missing `DATABASE_URL` logs
-`[Init] Failed to initialize GTFS: DbUnavailableError: DATABASE_URL is not configured`
-and polling still starts. On boot the static subsystem also probes the upstream
-GTFS zip and refreshes local files when the feed is expired or the probe changed,
-logging `[Static] Downloading upstream GTFS feed` and
-`[Static] Loaded static version <version>` before re-importing Postgres.
+`[Static] Serving static version <version>`. On boot the static subsystem also
+probes the upstream GTFS zip and refreshes local files when the feed is expired
+or the probe changed, logging `[Static] Downloading upstream GTFS feed` and
+`[Static] Loaded static version <version>`; the upstream probe marker is
+persisted on the GTFS data dir (`.gtfs-upstream.json`), not in a database.
 
 ## Environment variables
 
@@ -44,7 +42,6 @@ logging `[Static] Downloading upstream GTFS feed` and
 
 | Variable | Required | Scope | Purpose |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | Required for DB-backed endpoints | server | Postgres connection string (Supabase/PostGIS). Missing or unreachable DB makes DB-backed endpoints answer fast structured 503s instead of crashing. A `sslmode` is added automatically when absent. |
 | `REDIS_URL` | Optional | server | Redis cache/pub-sub. When unset or disconnected the server runs without Redis and `/api/status` reports `redis.configured: false`. |
 | `OHGO_API_KEY` | Optional | server | Ohio DOT OHGO traffic API key (read server-side from the process env; set on Render, never in the client bundle). Without it traffic polling is disabled. |
 | `VITE_CARTO_API_KEY` | Optional | client (Vercel build) | CARTO basemap key for the MapLibre Positron/Dark Matter styles. Read only by `client/src/config/mapStyles.ts`, appended as `?key=` to the style URL, and inlined into the client bundle at build time. Without it the map falls back to unauthenticated CARTO styles. Restrict the key to localhost and the Vercel production/preview domains. See `docs/basemaps.md`. |
@@ -54,7 +51,7 @@ logging `[Static] Downloading upstream GTFS feed` and
 | `GTFS_DATA_DIR` | Optional | server | Directory holding static GTFS files; defaults to `./gtfs-data`. Render mounts a disk at `/data` and sets this. |
 | `GTFS_REFRESH_INTERVAL_MS` | Optional | server | Upstream GTFS zip ETag/Last-Modified probe interval in ms (min 60000, default 6h). |
 | `PORT` | Optional | server | Listen port; defaults to `5000`. Render sets `10000`. |
-| `PG_CONNECT_TIMEOUT_MS`, `PG_QUERY_TIMEOUT_MS`, `PG_POOL_MAX`, `DB_RESPONSE_TIMEOUT_MS` | Optional | server | DB hardening knobs (defaults 1000ms connect, 1500ms query, pool 10, 1800ms API response timeout). |
+| `API_RESPONSE_TIMEOUT_MS` | Optional | server | Hard upper bound for `/api` responses in ms (default `1800`); a hung handler answers structured 503 `{ error, code: "REQUEST_TIMEOUT" }`. |
 
 Both `CARTO_API_KEY` and `VITE_CARTO_API_KEY` are documented in the issue card;
 only `VITE_CARTO_API_KEY` is wired in the current client code. Keys are
@@ -63,17 +60,18 @@ placeholders only in this repository.
 ## Observability: `/api/status`
 
 `GET /api/status` is a fast diagnostics endpoint with `Cache-Control: no-store`.
-It answers `200` when Postgres is healthy and `503` with `Retry-After: 5` when
-the DB is unavailable (BE-1 fast-503 behavior preserved). DB and Redis health
-are probed separately and in parallel with hard timeouts (Postgres check 1700ms,
-Redis ping 1000ms), so a down database or stalled Redis never hangs status.
+It answers `200` when the in-memory static bundle is loaded and both live feeds
+are fresh, and `503` with `Retry-After: 5` while the bundle is missing or a feed
+is stale. Health is based on the bundle and feeds, never on a database. Redis
+health is still probed with a hard timeout (1000ms) and reported separately, so
+a down or unconfigured Redis never blocks status.
 
 Fields:
 
-- `status`: `ok` or `degraded`.
-- `db`: `{ ok, latencyMs?, postgis?, code?, error? }`; `latencyMs` is the Postgres round-trip time for the health probe.
+- `status`: `ok` when the static bundle is loaded and both live feeds are fresh, otherwise `degraded` (`503` with `Retry-After: 5`).
 - `redis`: `{ ok, configured, latency?, error? }`; `latency` is the Redis `PING` time in ms when connected.
-- `latency`: `{ db, redis }` convenience copy of the two probe latencies, `null` when that check is not ok.
+- `latency`: `{ redis }` convenience copy of the Redis probe latency, `null` when the check is not ok.
+- There is no `db` block; Postgres is no longer a runtime dependency (#83).
 - `feeds.vehicles` / `feeds.tripUpdates`: `{ feedTime, feedAgeMs, feedAgeSeconds, staleAfterMs, fresh }`.
   `feedTime` is the upstream GTFS-RT header timestamp in epoch seconds, and feed
   age is measured from that upstream feed time (never receipt time); `fresh` is
@@ -82,11 +80,9 @@ Fields:
 - `lastRealtimeUpdate`: the vehicle feed time in ms (legacy field retained).
 - `ws`: `{ available, clientCount, v2Available, v2ClientCount, totalClientCount }` for `/ws/vehicles` and `/ws/v2/vehicles`.
 - `static`: `{ loaded, staticVersion, tripCount, shapeCount, routeCount, routesCatalogCount, stopCount, feedStartDate, feedEndDate, feedExpired, shapeResolution, parity }` for the served static bundles. `routesCatalogCount` is the number of routes in the bundle's routes catalog (what `/api/routes` serves) and `stopCount` is the full stops index size (what `/api/stops` serves). `shapeResolution` is `{ staticVersion, trips, shapes, routes, vehicles, withTripId, tripMatched, shapeResolved, resolutionRate, unresolvedTripIds }`; `resolutionRate` is `shapeResolved / withTripId` rounded to 3 decimals (`null` when no vehicle has a trip id) and `unresolvedTripIds` lists up to 5 sample ids, so a stale or mismatched static feed is visible as a low rate instead of silent `shapeId: null`s. `parity` is `{ ok, catalogRoutes, tripRoutes, vehicleRoutes, missingFromCatalog }`: it compares route ids referenced by v2 trips and live vehicles against the routes catalog so a route missing from the catalog (e.g. `030` in #78) surfaces as `ok: false` with the missing ids listed.
-- `gtfsLoaded` mirrors `static.loaded` (the in-memory static bundle is loaded, independent of Postgres), plus `vehicleCount`, `alertCount`, `weatherEnabled`, `trafficEnabled`, `trafficIncidentCount`, `uptime`.
+- `gtfsLoaded` mirrors `static.loaded` (the in-memory static bundle is loaded), plus `vehicleCount`, `alertCount`, `weatherEnabled`, `trafficEnabled`, `trafficIncidentCount`, `uptime`.
 
-Example response with no `DATABASE_URL` and no `REDIS_URL` (measured locally with
-`npm run dev`; status returned 503 in 31ms, subsequent calls in 3ms with an
-unreachable Postgres/Redis configured):
+Example response with no `REDIS_URL` (and no database configured):
 
 ```json
 {
@@ -106,10 +102,9 @@ unreachable Postgres/Redis configured):
   "trafficEnabled": false,
   "trafficIncidentCount": 0,
   "uptime": 7.97,
-  "status": "degraded",
-  "db": { "ok": false, "latencyMs": 1, "code": "DB_NOT_CONFIGURED", "error": "Database unavailable" },
+  "status": "ok",
   "redis": { "ok": false, "configured": false, "error": "REDIS_URL not configured" },
-  "latency": { "db": null, "redis": null },
+  "latency": { "redis": null },
   "ws": { "available": true, "clientCount": 0, "v2Available": true, "v2ClientCount": 0, "totalClientCount": 0 }
 }
 ```
@@ -179,19 +174,16 @@ in the client bundle. The Vite build root is `client/`.
 
 `render.yaml` defines the `cota-tracker-api` web service (Ohio region, starter
 plan, disk mounted at `/data` with `GTFS_DATA_DIR=/data`, `PORT=10000`) and a
-`cota-tracker-redis` instance. Set `DATABASE_URL`, optional `REDIS_URL` and
-`OHGO_API_KEY` in the Render dashboard (`sync: false`). Deploy with
-`render blueprint create` or by connecting the repo. The service was
-intentionally disabled during the audit and is re-enabled after local testing;
-no deploy is performed by this PR.
+`cota-tracker-redis` instance. Set optional `REDIS_URL` and `OHGO_API_KEY` in
+the Render dashboard (`sync: false`); there is no `DATABASE_URL` or Postgres
+service in the blueprint. Deploy with `render blueprint create` or by
+connecting the repo. The service was intentionally disabled during the audit
+and is re-enabled after local testing; no deploy is performed by this PR.
 
-**Known caveat:** `render.yaml` uses `healthCheckPath: /api/status`, and
-`/api/status` intentionally returns 503 when Postgres is down (BE-1 fast-503
-semantics preserved). A Render restart/pause policy will therefore treat a DB
-outage as an unhealthy service and may restart the instance. This is
-documented rather than silently changing health semantics; if Render restarts
-become undesirable, point `healthCheckPath` at a liveness-only endpoint or
-relax the policy.
+`healthCheckPath` is `/api/status`, which stays `200` as long as the bundle is
+loaded and feeds are fresh, independent of any database. The Render Postgres
+instance can be decommissioned after this change deploys; that instance removal
+is an ops step for the repository owner (no destructive migration is run here).
 
 ### E2E browser tests
 
@@ -266,12 +258,11 @@ workflow-scoped token is available.
   takes under 1 ms, and compact encodings would cost a contract change plus a
   decoder and fallbacks. Larger uncompressed WebSocket payloads are tracked in
   #70. Responses are unchanged by this docs revision.
-- **Render `healthCheckPath: /api/status` returns 503 when DB is down**, which
-  can cause restart loops during a Postgres outage; documented above.
-- Live Postgres/PostGIS, Redis and Render deployment checks were not run in
-  this container (no secrets/database available); unit/integration tests cover
-  the down-DB/down-Redis paths and a real `/api/status` response with both
-  absent.
+- Live Redis and Render deployment checks were not run in this container (no
+  secrets available); unit/integration tests cover the down/unconfigured Redis
+  paths, a boot with no `DATABASE_URL`, and `/api/status` staying `200`.
+- Postgres is fully retired from the runtime (#83). Decommissioning the Render
+  Postgres instance itself is an owner ops step after this merges.
 - The committed `gtfs-data/` static feed (including the 19 MB `stop_times.txt`
   and `google.log`) is intentionally retained for local-first boot; see
   `docs/gtfs-data.md` for the removal plan.

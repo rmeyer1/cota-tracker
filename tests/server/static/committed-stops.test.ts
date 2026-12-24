@@ -7,7 +7,7 @@ const gtfsDir = path.resolve(import.meta.dirname, "..", "..", "..", "gtfs-data")
 const snapshot = loadStaticSnapshotFromDir(gtfsDir);
 
 describe("committed gtfs-data stop bundle", () => {
-  it("builds and validates stops aligned with the local Postgres static version", () => {
+  it("builds and validates stops aligned with the local static bundle version", () => {
     expect(snapshot?.stops).toBeDefined();
     const parsed = stopBundleV2Schema.parse(snapshot!.stops);
     expect(parsed.staticVersion).toBe(snapshot!.staticVersion);

@@ -10,7 +10,7 @@ export interface StopRow {
   stopCode: string | null;
 }
 
-/** Full stops.txt row with the field names used by the /api/stops Postgres rows. */
+/** Full stops.txt row with the field names used by the /api/stops bundle rows. */
 export interface StopIndexRow {
   stopId: string;
   stopName: string;

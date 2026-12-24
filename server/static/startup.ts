@@ -1,4 +1,3 @@
-import { writeStoredStaticVersion } from "../gtfs-version";
 import { bootstrapStaticBundles, createBootstrapDeps } from "./bootstrap";
 import { startStaticRefreshLoop } from "./loop";
 import { probeUpstreamGtfs, type UpstreamProbe } from "./upstream";
@@ -56,7 +55,6 @@ export function startStaticSubsystem(
     store,
     probe,
     reload: () => reloadStaticFromUpstream(),
-    persistVersion: (version) => writeStoredStaticVersion(version),
     persistMarker: (marker) => markers.write(marker),
     now: options.now,
     log: (message) => console.log(message),

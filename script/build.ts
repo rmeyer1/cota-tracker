@@ -6,8 +6,6 @@ import { rm, readFile } from "fs/promises";
 // which helps cold start times
 const allowlist = [
   "cors",
-  "drizzle-orm",
-  "drizzle-zod",
   "express",
   "nanoid",
   "ws",

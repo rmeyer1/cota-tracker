@@ -1,5 +1,4 @@
 import type { Express } from "express";
-import { pool } from "./storage";
 import {
   getCachedAlerts,
   getCachedVehicles,
@@ -11,12 +10,11 @@ import { getCachedTraffic } from "./traffic";
 import { getRedisProbe } from "./redis-cache";
 import { getClientCount, isWebSocketAvailable } from "./websocket";
 import { getV2ClientCount, isV2WebSocketAvailable } from "./v2/ws";
-import { dbHealthCheck, redisHealthCheck, type DbHealth, type RedisHealth } from "./health";
+import { redisHealthCheck, type RedisHealth } from "./health";
 import { describeFeed, describeWs, type FeedDiagnostics, type WsDiagnostics } from "./status-diagnostics";
 import { currentStaticStatus, type StaticStatusDiagnostics } from "./static/diagnostics";
 
 export interface StatusDeps {
-  dbHealth: () => Promise<DbHealth>;
   redisHealth: () => Promise<RedisHealth>;
   now?: () => number;
   feedTimeMs?: () => number;
@@ -35,7 +33,6 @@ export interface FeedSummary {
 
 function defaultDeps(): StatusDeps {
   return {
-    dbHealth: () => dbHealthCheck(pool),
     redisHealth: () => redisHealthCheck(getRedisProbe()),
     now: () => Date.now(),
     feedTimeMs: () => getLastFetchTime(),
@@ -66,8 +63,17 @@ function buildDiagnostics(deps: StatusDeps, nowMs: number) {
   };
 }
 
+/** Healthy when the static bundle is loaded and both live feeds are fresh. */
+function isHealthy(
+  staticLoaded: boolean,
+  feed: FeedDiagnostics,
+  tripFeed: FeedDiagnostics,
+): boolean {
+  return staticLoaded && feed.fresh === true && tripFeed.fresh === true;
+}
+
 async function buildStatus(deps: StatusDeps) {
-  const [db, redis] = await Promise.all([deps.dbHealth(), deps.redisHealth()]);
+  const redis = await deps.redisHealth();
   const nowMs = (deps.now ?? Date.now)();
   const { feedTimeMs, feed, tripFeed, ws } = buildDiagnostics(deps, nowMs);
   const weather = getCachedWeather();
@@ -78,11 +84,9 @@ async function buildStatus(deps: StatusDeps) {
     ...buildAuxiliaryFields(weather, traffic),
     static: staticDiagnostics,
     uptime: process.uptime(),
-    status: db.ok ? "ok" : "degraded",
-    db,
+    status: isHealthy(staticDiagnostics.loaded, feed, tripFeed) ? "ok" : "degraded",
     redis,
     latency: {
-      db: db.ok ? db.latencyMs ?? null : null,
       redis: redis.ok ? redis.latency ?? null : null,
     },
     ws,
@@ -123,7 +127,7 @@ export function registerStatusRoute(app: Express, deps: StatusDeps = defaultDeps
   app.get("/api/status", async (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     const body = await buildStatus(deps);
-    if (body.db.ok) return res.json(body);
+    if (body.status === "ok") return res.json(body);
     res.setHeader("Retry-After", "5");
     return res.status(503).json(body);
   });

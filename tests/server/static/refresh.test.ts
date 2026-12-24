@@ -49,10 +49,9 @@ describe("createStaticRefresher", () => {
 });
 
 describe("createStaticRefresher change handling", () => {
-  it("reloads and swaps the bundle when ETag changes, persisting the new version", async () => {
+  it("reloads and swaps the bundle when ETag changes", async () => {
     const store = createStaticBundleStore();
     store.set(snapshot("v1"));
-    const persisted: string[] = [];
     const replies: UpstreamProbe[] = [
       { etag: '"a"', lastModified: null },
       { etag: '"b"', lastModified: null },
@@ -62,16 +61,12 @@ describe("createStaticRefresher change handling", () => {
       store,
       probe: async () => replies.shift()!,
       reload,
-      persistVersion: async (version) => {
-        persisted.push(version);
-      },
     });
 
     expect((await refresher.check()).refreshed).toBe(false);
     const second = await refresher.check();
     expect(second).toEqual({ refreshed: true, reason: "changed", staticVersion: "v2" });
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(persisted).toEqual(["v2"]);
     expect(store.current()?.staticVersion).toBe("v2");
     expect(store.byVersion("v1")).not.toBeNull();
     expect(store.versions().sort()).toEqual(["v1", "v2"]);

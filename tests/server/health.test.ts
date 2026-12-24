@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import express from "express";
 import type { Server } from "node:http";
-import { dbHealthCheck, redisHealthCheck, type RedisProbe } from "../../server/health";
+import { redisHealthCheck, type RedisProbe } from "../../server/health";
 import { registerStatusRoute } from "../../server/status";
 
 function listen(app: express.Express): Promise<{ server: Server; url: string }> {
@@ -13,39 +13,6 @@ function listen(app: express.Express): Promise<{ server: Server; url: string }> 
     });
   });
 }
-
-describe("dbHealthCheck", () => {
-  it("reports Postgres and PostGIS version on success", async () => {
-    const ok = await dbHealthCheck({
-      query: async () => ({ rows: [{ ok: 1, postgis: "3.4.0" }] }),
-    });
-    expect(ok.ok).toBe(true);
-    expect(ok.postgis).toBe("3.4.0");
-    expect(typeof ok.latencyMs).toBe("number");
-  });
-
-  it("reports connection refused separately from a healthy DB", async () => {
-    const down = await dbHealthCheck({
-      query: () => Promise.reject({ code: "ECONNREFUSED", message: "connect ECONNREFUSED" }),
-    });
-    expect(down.ok).toBe(false);
-    expect(down.code).toBe("DB_CONNECTION_ERROR");
-  });
-
-  it("bounds a never-resolving query with DB_QUERY_TIMEOUT", async () => {
-    const hang = await dbHealthCheck({ query: () => new Promise(() => {}) }, 50);
-    expect(hang.ok).toBe(false);
-    expect(hang.code).toBe("DB_QUERY_TIMEOUT");
-  });
-
-  it("does not fail when PostGIS is absent", async () => {
-    const result = await dbHealthCheck({
-      query: async () => ({ rows: [{ ok: 1, postgis: null }] }),
-    });
-    expect(result.ok).toBe(true);
-    expect(result.postgis).toBeNull();
-  });
-});
 
 describe("redisHealthCheck", () => {
   it("reports unconfigured Redis without pinging", async () => {
@@ -110,12 +77,39 @@ function staticLoaded(loaded: boolean) {
   };
 }
 
-describe("/api/status", () => {
-  it("reports DB and Redis health separately and returns 200 when DB is healthy", async () => {
+const FRESH_FEED_MS = 1_700_000_000_000;
+
+describe("/api/status without Postgres", () => {
+  it("returns 200 and ok when the bundle and feeds are healthy, with no db block", async () => {
     const app = express();
     registerStatusRoute(app, {
-      dbHealth: async () => ({ ok: true, latencyMs: 2, postgis: "3.4.0" }),
-      redisHealth: async () => ({ ok: true, configured: true, latency: 1 }),
+      redisHealth: async () => ({ ok: false, configured: false, error: "REDIS_URL not configured" }),
+      now: () => FRESH_FEED_MS + 5_000,
+      feedTimeMs: () => FRESH_FEED_MS,
+      tripFeedTimeMs: () => FRESH_FEED_MS,
+      staticStatus: () => staticLoaded(true),
+    });
+    const { server, url } = await listen(app);
+    const response = await fetch(`${url}/api/status`);
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(body.status).toBe("ok");
+    expect(body.db).toBeUndefined();
+    expect(body.gtfsLoaded).toBe(true);
+    expect(body.feeds.vehicles.fresh).toBe(true);
+    expect(body.redis).toEqual({ ok: false, configured: false, error: "REDIS_URL not configured" });
+    expect(body.latency).toEqual({ redis: null });
+    server.close();
+  });
+
+  it("keeps /api/status green even when Redis is down", async () => {
+    const app = express();
+    registerStatusRoute(app, {
+      redisHealth: async () => ({ ok: false, configured: true, error: "Redis ping timeout" }),
+      now: () => FRESH_FEED_MS + 5_000,
+      feedTimeMs: () => FRESH_FEED_MS,
+      tripFeedTimeMs: () => FRESH_FEED_MS,
       staticStatus: () => staticLoaded(true),
     });
     const { server, url } = await listen(app);
@@ -123,18 +117,18 @@ describe("/api/status", () => {
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.status).toBe("ok");
-    expect(body.db).toEqual({ ok: true, latencyMs: 2, postgis: "3.4.0" });
-    expect(body.redis).toEqual({ ok: true, configured: true, latency: 1 });
-    expect(body.gtfsLoaded).toBe(true);
+    expect(body.redis.ok).toBe(false);
     server.close();
   });
 
-  it("returns the same status body with 503 and Retry-After when the DB is down", async () => {
+  it("reports degraded when the bundle is not loaded or feeds are stale", async () => {
     const app = express();
     registerStatusRoute(app, {
-      dbHealth: async () => ({ ok: false, code: "DB_CONNECTION_ERROR", error: "Database unavailable" }),
-      redisHealth: async () => ({ ok: false, configured: false, error: "REDIS_URL not configured" }),
-      staticStatus: () => staticLoaded(true),
+      redisHealth: async () => ({ ok: true, configured: true, latency: 1 }),
+      now: () => FRESH_FEED_MS + 200_000,
+      feedTimeMs: () => FRESH_FEED_MS,
+      tripFeedTimeMs: () => FRESH_FEED_MS,
+      staticStatus: () => staticLoaded(false),
     });
     const { server, url } = await listen(app);
     const response = await fetch(`${url}/api/status`);
@@ -142,10 +136,8 @@ describe("/api/status", () => {
     expect(response.status).toBe(503);
     expect(response.headers.get("retry-after")).toBe("5");
     expect(body.status).toBe("degraded");
-    expect(body.db.ok).toBe(false);
-    expect(body.db.code).toBe("DB_CONNECTION_ERROR");
-    expect(body.redis.ok).toBe(false);
-    expect(body.gtfsLoaded).toBe(true);
+    expect(body.gtfsLoaded).toBe(false);
+    expect(body.feeds.vehicles.fresh).toBe(false);
     server.close();
   });
 });
