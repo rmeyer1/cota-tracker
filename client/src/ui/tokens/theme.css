@@ -1,0 +1,124 @@
+/* Legacy shadcn/Tailwind HSL palette, aligned to the Subwaze HUD ink and surfaces. */
+:root {
+  --button-outline: rgba(0, 0, 0, 0.1);
+  --badge-outline: rgba(0, 0, 0, 0.05);
+  --opaque-button-border-intensity: -8;
+  --elevate-1: rgba(0, 0, 0, 0.03);
+  --elevate-2: rgba(0, 0, 0, 0.08);
+
+  --background: 220 20% 97%;
+  --foreground: 223 12% 10%;
+  --border: 220 14% 88%;
+  --input: 220 12% 75%;
+  --ring: 220 83% 48%;
+  --card: 0 0% 100%;
+  --card-foreground: 223 12% 10%;
+  --card-border: 220 14% 89%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 223 12% 10%;
+  --popover-border: 220 14% 88%;
+  --primary: 220 83% 48%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 14% 92%;
+  --secondary-foreground: 223 12% 10%;
+  --muted: 220 16% 94%;
+  --muted-foreground: 219 12% 36%;
+  --accent: 160 60% 32%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 74% 42%;
+  --destructive-foreground: 0 0% 100%;
+  --sidebar: 220 18% 95%;
+  --sidebar-foreground: 223 12% 10%;
+  --sidebar-border: 220 14% 88%;
+  --sidebar-primary: 220 83% 48%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 220 14% 89%;
+  --sidebar-accent-foreground: 223 12% 10%;
+  --sidebar-ring: 220 83% 48%;
+  --chart-1: 220 83% 48%;
+  --chart-2: 160 60% 32%;
+  --chart-3: 35 80% 42%;
+  --chart-4: 280 55% 45%;
+  --chart-5: 0 74% 42%;
+
+  --radius: 12px;
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+
+  --shadow-2xs: 0 1px 2px rgba(16, 18, 22, 0.04);
+  --shadow-xs: 0 1px 3px rgba(16, 18, 22, 0.06);
+  --shadow-sm: 0 2px 4px rgba(16, 18, 22, 0.06), 0 1px 2px rgba(16, 18, 22, 0.04);
+  --shadow: 0 4px 8px rgba(16, 18, 22, 0.08), 0 2px 4px rgba(16, 18, 22, 0.04);
+  --shadow-md: 0 6px 16px rgba(16, 18, 22, 0.08), 0 2px 6px rgba(16, 18, 22, 0.04);
+  --shadow-lg: 0 12px 32px rgba(16, 18, 22, 0.12), 0 4px 8px rgba(16, 18, 22, 0.04);
+  --shadow-xl: 0 20px 48px rgba(16, 18, 22, 0.14), 0 8px 16px rgba(16, 18, 22, 0.06);
+  --shadow-2xl: 0 32px 64px rgba(16, 18, 22, 0.18);
+
+  --primary-border: hsl(var(--primary));
+  --secondary-border: hsl(var(--secondary));
+  --muted-border: hsl(var(--muted));
+  --accent-border: hsl(var(--accent));
+  --destructive-border: hsl(var(--destructive));
+  --sidebar-primary-border: hsl(var(--sidebar-primary));
+  --sidebar-accent-border: hsl(var(--sidebar-accent));
+}
+
+.dark {
+  --button-outline: rgba(255, 255, 255, 0.1);
+  --badge-outline: rgba(255, 255, 255, 0.05);
+  --opaque-button-border-intensity: 9;
+  --elevate-1: rgba(255, 255, 255, 0.04);
+  --elevate-2: rgba(255, 255, 255, 0.09);
+
+  --background: 220 24% 7%;
+  --foreground: 220 15% 94%;
+  --border: 220 12% 18%;
+  --input: 220 10% 28%;
+  --ring: 213 100% 81%;
+  --card: 220 16% 11%;
+  --card-foreground: 220 15% 94%;
+  --card-border: 220 12% 18%;
+  --popover: 220 16% 12%;
+  --popover-foreground: 220 15% 94%;
+  --popover-border: 220 12% 18%;
+  --primary: 213 100% 74%;
+  --primary-foreground: 219 46% 8%;
+  --secondary: 220 12% 18%;
+  --secondary-foreground: 220 15% 94%;
+  --muted: 220 12% 17%;
+  --muted-foreground: 218 12% 67%;
+  --accent: 160 55% 48%;
+  --accent-foreground: 0 0% 5%;
+  --destructive: 0 100% 77%;
+  --destructive-foreground: 0 0% 5%;
+  --sidebar: 220 16% 10%;
+  --sidebar-foreground: 220 15% 94%;
+  --sidebar-border: 220 12% 17%;
+  --sidebar-primary: 213 100% 74%;
+  --sidebar-primary-foreground: 219 46% 8%;
+  --sidebar-accent: 220 12% 18%;
+  --sidebar-accent-foreground: 220 15% 94%;
+  --sidebar-ring: 213 100% 81%;
+  --chart-1: 213 100% 74%;
+  --chart-2: 160 55% 52%;
+  --chart-3: 35 80% 60%;
+  --chart-4: 280 55% 65%;
+  --chart-5: 0 100% 77%;
+
+  --shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.18);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.12);
+  --shadow: 0 4px 8px rgba(0, 0, 0, 0.22), 0 2px 4px rgba(0, 0, 0, 0.12);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.24), 0 2px 6px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.3), 0 4px 8px rgba(0, 0, 0, 0.14);
+  --shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.35), 0 8px 16px rgba(0, 0, 0, 0.16);
+  --shadow-2xl: 0 32px 64px rgba(0, 0, 0, 0.4);
+
+  --primary-border: hsl(var(--primary));
+  --secondary-border: hsl(var(--secondary));
+  --muted-border: hsl(var(--muted));
+  --accent-border: hsl(var(--accent));
+  --destructive-border: hsl(var(--destructive));
+  --sidebar-primary-border: hsl(var(--sidebar-primary));
+  --sidebar-accent-border: hsl(var(--sidebar-accent));
+}

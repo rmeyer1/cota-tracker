@@ -1,0 +1,12 @@
+/* Elevation tokens for floating glass surfaces. */
+:root {
+  --hud-shadow-1: 0 2px 8px rgba(16, 18, 22, 0.1);
+  --hud-shadow-2: 0 10px 30px rgba(16, 18, 22, 0.16), 0 2px 6px rgba(16, 18, 22, 0.08);
+  --hud-shadow-3: 0 18px 48px rgba(16, 18, 22, 0.22), 0 4px 12px rgba(16, 18, 22, 0.1);
+}
+
+.dark {
+  --hud-shadow-1: 0 2px 10px rgba(0, 0, 0, 0.36);
+  --hud-shadow-2: 0 14px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.32);
+  --hud-shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.4);
+}

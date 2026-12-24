@@ -1,8 +1,6 @@
 import { useState } from "react";
 import type { MapControls, TrafficIncident, TrafficCamera, RouteShape } from "@/components/BusMap";
 import BusMap from "@/components/BusMap";
-import { MapFloatingControls } from "./MapFloatingControls";
-import { MobilePanelToggle } from "./MobilePanelToggle";
 import { TrackerLoadingState } from "./TrackerLoadingState";
 
 export interface VehicleForMap {
@@ -36,10 +34,9 @@ interface Props {
   isLoading: boolean;
   vehicleCount: number;
   onMapReady: (controls: MapControls) => void;
-  panelOpen: boolean;
-  onTogglePanel: () => void;
 }
 
+/** Full-bleed map layer. Floating HUD chrome lives in ui/ and overlays this. */
 export function TrackerMapSection({
   vehicles,
   routeShapes,
@@ -53,15 +50,13 @@ export function TrackerMapSection({
   isLoading,
   vehicleCount,
   onMapReady,
-  panelOpen,
-  onTogglePanel,
 }: Props) {
   const [mapControls, setMapControls] = useState<MapControls | null>(null);
+  const showLoading = isLoading && vehicleCount === 0;
 
   return (
-    <div className="flex-1 relative">
-      {/* Loading state (only show on initial load) */}
-      {isLoading && vehicleCount === 0 ? (
+    <div className="absolute inset-0" data-testid="map-layer">
+      {showLoading ? (
         <TrackerLoadingState vehicleCount={vehicleCount} />
       ) : (
         <BusMap
@@ -80,12 +75,7 @@ export function TrackerMapSection({
           showCameras={showCameras}
         />
       )}
-
-      {/* Floating map controls — only show when map is ready */}
-      {mapControls && <MapFloatingControls mapControls={mapControls} />}
-
-      {/* Mobile bottom sheet toggle */}
-      <MobilePanelToggle panelOpen={panelOpen} onToggle={onTogglePanel} />
+      {mapControls && <span className="sr-only" data-testid="map-ready" />}
     </div>
   );
 }

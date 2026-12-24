@@ -1,0 +1,26 @@
+/* Motion tokens: Subwaze easing with 120–260 ms transitions. */
+:root {
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-mid: 180ms;
+  --dur-slow: 260ms;
+}
+
+.hud-fade-in {
+  animation: hud-fade-in var(--dur-slow) var(--ease) both;
+}
+
+@keyframes hud-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-fade-in {
+    animation: none;
+  }
+}

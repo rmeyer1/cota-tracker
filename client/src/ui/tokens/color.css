@@ -1,0 +1,50 @@
+/* Color tokens: light defaults, dark overrides under .dark. */
+:root {
+  --hud-ink: #16181c;
+  --hud-ink-muted: #525a66;
+  --hud-ink-faint: #5e6775;
+
+  --hud-glass: #ffffffc7;
+  --hud-glass-strong: #ffffffe6;
+  --hud-solid: #f7f8fa;
+  --hud-hair: #16181c21;
+  --hud-hair-strong: #16181c38;
+
+  --hud-accent: #1d4ed8;
+  --hud-accent-ink: #ffffff;
+  --hud-focus: #1d4ed8;
+  --hud-danger: #b91c1c;
+  --hud-warn: #92400e;
+  --hud-ok: #15803d;
+
+  --hud-scrim: rgba(16, 18, 22, 0.28);
+  --hud-map-bg: #eef0f3;
+  --hud-route-fallback: #2563eb;
+  --hud-route-ink-light: #ffffff;
+  --hud-route-ink-dark: #000000;
+}
+
+.dark {
+  --hud-ink: #eceef1;
+  --hud-ink-muted: #a6adb9;
+  --hud-ink-faint: #8d95a3;
+
+  --hud-glass: #101216b8;
+  --hud-glass-strong: #101216e6;
+  --hud-solid: #15181e;
+  --hud-hair: #ffffff1f;
+  --hud-hair-strong: #ffffff38;
+
+  --hud-accent: #7cb0ff;
+  --hud-accent-ink: #0b1220;
+  --hud-focus: #9ecbff;
+  --hud-danger: #ff8a8a;
+  --hud-warn: #f5c26b;
+  --hud-ok: #6ee7a8;
+
+  --hud-scrim: rgba(0, 0, 0, 0.52);
+  --hud-map-bg: #0d1015;
+  --hud-route-fallback: #2563eb;
+  --hud-route-ink-light: #ffffff;
+  --hud-route-ink-dark: #000000;
+}
