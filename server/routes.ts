@@ -14,12 +14,9 @@ import { getCachedTraffic, startTrafficPolling } from "./traffic";
 import {
   initRedis,
   subscribeToVehicleUpdates,
-  isRedisAvailable,
-  redisHealthCheck,
 } from "./redis-cache";
 import { initWebSocket, getClientCount, isWebSocketAvailable } from "./websocket";
-import { dbHealthCheck } from "./health";
-import { pool } from "./storage";
+import { registerStatusRoute } from "./status";
 
 // Haversine distance in km (used only for vehicle-to-stop distance in ETA calculation)
 function haversine(
@@ -300,40 +297,7 @@ export async function registerRoutes(server: Server, app: Express) {
   });
 
   // GET /api/status - System status (DB and Redis reported separately)
-  app.get("/api/status", async (_req, res) => {
-    const [dbHealth, redisHealth] = await Promise.all([
-      dbHealthCheck(pool),
-      redisHealthCheck(),
-    ]);
-    const hasData = dbHealth.ok ? await storage.hasData() : false;
-    const vehicleCount = getCachedVehicles().length;
-    const lastUpdate = getLastFetchTime();
-    const weather = getCachedWeather();
-    const traffic = getCachedTraffic();
-    const body = {
-      gtfsLoaded: hasData,
-      vehicleCount,
-      alertCount: getCachedAlerts().length,
-      weatherEnabled: !!weather.current,
-      trafficEnabled: traffic.enabled,
-      trafficIncidentCount: traffic.incidents.length,
-      lastRealtimeUpdate: lastUpdate,
-      uptime: process.uptime(),
-      status: dbHealth.ok ? "ok" : "degraded",
-      db: dbHealth,
-      redis: redisHealth,
-      ws: {
-        available: isWebSocketAvailable(),
-        clientCount: getClientCount(),
-      },
-    };
-
-    if (!dbHealth.ok) {
-      res.setHeader("Retry-After", "5");
-      return res.status(503).json(body);
-    }
-    res.json(body);
-  });
+  registerStatusRoute(app);
 
   app.get("/api/ws-status", (_req, res) => {
     res.json({

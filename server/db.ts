@@ -87,30 +87,34 @@ export function buildPoolConfig(config: DbConfig): PoolConfig {
   };
 }
 
+const TIMEOUT_RULES: Array<{ pattern: RegExp; code: DbErrorCode }> = [
+  { pattern: /query read timeout|query timed out/i, code: "DB_QUERY_TIMEOUT" },
+  { pattern: /connection timeout|timeout expired/i, code: "DB_CONNECT_TIMEOUT" },
+  { pattern: /timeout exceeded when trying to connect/i, code: "DB_POOL_TIMEOUT" },
+];
+
+const CONNECTION_ERROR_PATTERN =
+  /Connection terminated|getaddrinfo|Invalid URL|authentication failed/i;
+
+function isConnectionFailure(code: string, message: string): boolean {
+  if (UNAVAILABLE_PG_CODES.has(code) || /^(08|53)/.test(code)) return true;
+  return CONNECTION_ERROR_PATTERN.test(message);
+}
+
 /**
  * Map driver/network failures to DbUnavailableError so handlers return a fast
  * structured 503. SQL errors (bad query, missing table) propagate unchanged.
  */
 export function classifyDbError(err: unknown): Error {
   if (err instanceof DbUnavailableError) return err;
-  const e = err as { code?: string; message?: string } | null;
-  const message = e?.message ?? String(err);
-  const code = e?.code ?? "";
-
-  if (/query read timeout|query timed out/i.test(message)) {
-    return new DbUnavailableError("DB_QUERY_TIMEOUT", message, err);
+  const info = err as { code?: string; message?: string } | null;
+  const message = info?.message ?? String(err);
+  const code = info?.code ?? "";
+  const timeoutRule = TIMEOUT_RULES.find((rule) => rule.pattern.test(message));
+  if (timeoutRule) {
+    return new DbUnavailableError(timeoutRule.code, message, err);
   }
-  if (/connection timeout|timeout expired/i.test(message)) {
-    return new DbUnavailableError("DB_CONNECT_TIMEOUT", message, err);
-  }
-  if (/timeout exceeded when trying to connect/i.test(message)) {
-    return new DbUnavailableError("DB_POOL_TIMEOUT", message, err);
-  }
-  if (
-    UNAVAILABLE_PG_CODES.has(code) ||
-    /^(08|53)/.test(code) ||
-    /Connection terminated|getaddrinfo|Invalid URL|authentication failed/i.test(message)
-  ) {
+  if (isConnectionFailure(code, message)) {
     return new DbUnavailableError("DB_CONNECTION_ERROR", message, err);
   }
   return err instanceof Error ? err : new Error(message);

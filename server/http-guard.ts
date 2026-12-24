@@ -6,6 +6,10 @@ import {
   responseTimeoutMs,
 } from "./db";
 
+const RETRY_AFTER_HEADER = "Retry-After";
+const REQUEST_TIMEOUT_CODE = "REQUEST_TIMEOUT";
+const REQUEST_TIMEOUT_MESSAGE = "Request timed out";
+
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
     hour: "numeric",
@@ -45,9 +49,9 @@ export function apiResponseTimeout(timeoutMs: number = responseTimeoutMs()) {
     const timer = setTimeout(() => {
       if (timedOut || res.headersSent || res.writableEnded) return;
       timedOut = true;
-      res.setHeader("Retry-After", "5");
+      res.setHeader(RETRY_AFTER_HEADER, "5");
       originalStatus(503);
-      originalJson({ error: "Request timed out", code: "REQUEST_TIMEOUT" });
+      originalJson({ error: REQUEST_TIMEOUT_MESSAGE, code: REQUEST_TIMEOUT_CODE });
     }, timeoutMs);
     timer.unref?.();
 
@@ -68,7 +72,7 @@ export function apiErrorHandler() {
     const mapped = classifyDbError(err);
     if (isDbUnavailableError(mapped)) {
       console.error(`[API] Database unavailable (${mapped.code}): ${mapped.message}`);
-      res.setHeader("Retry-After", mapped.retryAfterSeconds);
+      res.setHeader(RETRY_AFTER_HEADER, mapped.retryAfterSeconds);
       return res.status(503).json(dbUnavailableBody(mapped));
     }
     const status =

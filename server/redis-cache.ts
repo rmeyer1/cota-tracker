@@ -293,37 +293,9 @@ export async function closeRedis(): Promise<void> {
 }
 
 /**
- * Health check for Redis
+ * Health probe accessor: returns a client only once connected.
  */
-export async function redisHealthCheck(): Promise<{
-  ok: boolean;
-  configured: boolean;
-  latency?: number;
-  error?: string;
-}> {
-  if (!REDIS_URL) {
-    return { ok: false, configured: false, error: "REDIS_URL not configured" };
-  }
-  if (!isRedisAvailable()) {
-    return { ok: false, configured: true, error: "Redis not connected" };
-  }
-
-  try {
-    const start = Date.now();
-    let timer: NodeJS.Timeout | undefined;
-    try {
-      await Promise.race([
-        redis!.ping(),
-        new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error("Redis ping timeout")), 1000);
-          timer.unref?.();
-        }),
-      ]);
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-    return { ok: true, configured: true, latency: Date.now() - start };
-  } catch (err) {
-    return { ok: false, configured: true, error: String(err) };
-  }
+export function getRedisProbe(): { configured: boolean; client: Redis | null } {
+  if (!REDIS_URL) return { configured: false, client: null };
+  return { configured: true, client: isRedisAvailable() ? redis : null };
 }
