@@ -18,9 +18,7 @@ export default function TrackerPage() {
   const data = useTrackerData();
   const shapes = useSelectedRouteShape(selectedRouteId, data.routes);
   const presentation = useVehiclePresentation(
-    data.vehicles,
-    data.routes,
-    data.feedTimeMs
+    data.vehicles, data.routes, data.feedTimeMs, data.freshness
   );
 
   return (

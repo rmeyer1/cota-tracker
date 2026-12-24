@@ -44,6 +44,21 @@ describe("freshness computation", () => {
     expect(stale?.label).toBe("Stale · updated 1m ago");
   });
 
+  it("surfaces the transport offline state without losing the last feed age", () => {
+    const now = 10_000_000;
+    const feedTimeMs = now - 125_000;
+    const offline = computeFreshness(feedTimeMs, now, "offline");
+    expect(offline?.state).toBe("offline");
+    expect(offline?.label).toBe("Offline · updated 2m ago");
+    expect(computeFreshness(undefined, now, "offline")?.label).toBe("Offline");
+  });
+
+  it("trusts the transport freshness state when client and server clocks differ", () => {
+    const now = 10_000_000;
+    expect(computeFreshness(now - 125_000, now, "live")?.state).toBe("live");
+    expect(computeFreshness(now - 5_000, now, "stale")?.state).toBe("stale");
+  });
+
   it("consumes the true feedTime propagated by the live adapter", () => {
     const snapshot = adaptV1Response(
       { vehicles: [], lastUpdated: 1_798_086_409_000 },

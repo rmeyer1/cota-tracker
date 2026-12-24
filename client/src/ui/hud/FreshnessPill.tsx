@@ -16,7 +16,13 @@ function pillView(freshness: Freshness | null) {
   };
 }
 
-/** Always renders "Live · updated Ns ago" or "Stale · updated Nm ago". */
+function dotColor(state: string): string {
+  if (state === "live") return "var(--hud-ok)";
+  if (state === "offline") return "var(--hud-danger)";
+  return "var(--hud-warn)";
+}
+
+/** Renders feed-time freshness: Live, Stale or Offline with the last feed age. */
 export function FreshnessPill({ freshness, testId }: FreshnessPillProps) {
   const view = pillView(freshness);
   const live = view.state === "live";
@@ -31,7 +37,7 @@ export function FreshnessPill({ freshness, testId }: FreshnessPillProps) {
     >
       <span
         className={`inline-block h-2 w-2 shrink-0 rounded-full ${live ? "animate-pulse-dot" : ""}`}
-        style={{ backgroundColor: live ? "var(--hud-ok)" : "var(--hud-warn)" }}
+        style={{ backgroundColor: dotColor(view.state) }}
         aria-hidden="true"
       />
       <span className="hud-tnum truncate">{view.text}</span>

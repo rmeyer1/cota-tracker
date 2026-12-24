@@ -1,6 +1,10 @@
 import { useMemo, useState, useEffect } from "react";
 import type { Route, Vehicle } from "./useTrackerData";
-import { computeFreshness, type Freshness } from "@/domain/freshness";
+import {
+  computeFreshness,
+  type Freshness,
+  type FreshnessState,
+} from "@/domain/freshness";
 
 /**
  * Derives presentation-layer state from raw vehicle/route data:
@@ -9,7 +13,8 @@ import { computeFreshness, type Freshness } from "@/domain/freshness";
 export function useVehiclePresentation(
   vehicles: Vehicle[],
   routes: Route[],
-  feedTimeMs: number | undefined
+  feedTimeMs: number | undefined,
+  connectionState?: FreshnessState
 ) {
   const vehicleCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -34,8 +39,8 @@ export function useVehiclePresentation(
   }, []);
 
   const freshness: Freshness | null = useMemo(
-    () => computeFreshness(feedTimeMs, now),
-    [feedTimeMs, now]
+    () => computeFreshness(feedTimeMs, now, connectionState),
+    [feedTimeMs, now, connectionState]
   );
 
   return { vehicleCounts, routeColorMap, freshness };
