@@ -34,4 +34,16 @@ describe("build hygiene", () => {
       expect(all[gone]).toBeUndefined();
     }
   });
+
+  it("replaces Leaflet with MapLibre GL JS", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+    const all = { ...pkg.dependencies, ...pkg.devDependencies };
+    for (const gone of ["leaflet", "@types/leaflet", "react-leaflet"]) {
+      expect(all[gone]).toBeUndefined();
+    }
+    expect(all["maplibre-gl"]).toBeDefined();
+    expect(fs.readFileSync(path.join(root, "client", "src", "index.css"), "utf8")).not.toMatch(
+      /leaflet/i
+    );
+  });
 });
