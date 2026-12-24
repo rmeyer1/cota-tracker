@@ -9,6 +9,7 @@ export interface CameraControlMap {
 const ZOOM_DURATION = 200;
 const RECENTER_ZOOM = 15;
 const RECENTER_DURATION = 800;
+const FOCUS_DURATION = 600;
 
 export function createCameraControls(
   map: CameraControlMap,
@@ -28,6 +29,13 @@ export function createCameraControls(
         center: [location.longitude, location.latitude],
         zoom: RECENTER_ZOOM,
         duration: RECENTER_DURATION,
+      });
+    },
+    focus: (lat: number, lon: number, zoom?: number) => {
+      map.flyTo({
+        center: [lon, lat],
+        zoom: zoom ?? RECENTER_ZOOM,
+        duration: FOCUS_DURATION,
       });
     },
   };

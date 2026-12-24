@@ -6,9 +6,10 @@ import { RouteGroup } from "./RouteGroup";
 
 interface RouteSearchListProps {
   routes: HudRoute[];
-  selectedRouteId: string | null;
+  selectedRouteIds: string[];
   vehicleCounts: Record<string, number>;
-  onSelectRoute: (routeId: string | null) => void;
+  onToggleRoute: (routeId: string) => void;
+  onClearRoutes: () => void;
 }
 
 export function RouteSearchList(props: RouteSearchListProps) {
@@ -21,15 +22,15 @@ export function RouteSearchList(props: RouteSearchListProps) {
   return (
     <div className="flex flex-col gap-2 min-h-0 flex-1" data-testid="route-selector">
       <SearchInput query={query} onQueryChange={setQuery} />
-      {props.selectedRouteId && (
+      {props.selectedRouteIds.length > 0 && (
         <button
           type="button"
           className="hud-icon-btn self-start shrink-0"
-          onClick={() => props.onSelectRoute(null)}
+          onClick={props.onClearRoutes}
           data-testid="clear-route-filter"
         >
           <X className="h-3 w-3" aria-hidden="true" />
-          Clear route filter
+          Clear route filter ({props.selectedRouteIds.length})
         </button>
       )}
       <RouteGroups
@@ -37,8 +38,8 @@ export function RouteSearchList(props: RouteSearchListProps) {
         inactive={inactive}
         query={query}
         vehicleCounts={props.vehicleCounts}
-        selectedRouteId={props.selectedRouteId}
-        onSelectRoute={props.onSelectRoute}
+        selectedRouteIds={props.selectedRouteIds}
+        onToggleRoute={props.onToggleRoute}
       />
     </div>
   );
@@ -49,8 +50,8 @@ interface RouteGroupsProps {
   inactive: HudRoute[];
   query: string;
   vehicleCounts: Record<string, number>;
-  selectedRouteId: string | null;
-  onSelectRoute: (routeId: string | null) => void;
+  selectedRouteIds: string[];
+  onToggleRoute: (routeId: string) => void;
 }
 
 function RouteGroups({ active, inactive, query, ...rest }: RouteGroupsProps) {
@@ -86,8 +87,8 @@ function SearchInput({
         type="search"
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
-        placeholder="Search routes"
-        aria-label="Search routes"
+        placeholder="Filter routes"
+        aria-label="Filter routes"
         className="hud-input"
         data-testid="route-search"
       />

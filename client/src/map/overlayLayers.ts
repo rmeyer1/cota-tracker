@@ -36,9 +36,16 @@ function readStopFeature(event: MapLayerMouseEvent): { stopId: string; stopName:
   return { stopId: props.stopId, stopName: props.stopName };
 }
 
+type StopClickHandler = ((stop: { stopId: string; stopName: string }) => void) | undefined;
+const stopClickRef: { current: StopClickHandler } = { current: undefined };
+
 function openStopPopup(map: MapLibreMap, event: MapLayerMouseEvent): void {
   const stop = readStopFeature(event);
   if (!stop) return;
+  if (stopClickRef.current) {
+    stopClickRef.current(stop);
+    return;
+  }
   stopPopup?.remove();
   stopPopup = new Popup({ closeButton: true, closeOnClick: true, focusAfterOpen: false, maxWidth: "240px" })
     .setLngLat(event.lngLat)
@@ -64,12 +71,14 @@ export interface RouteLayerData {
   stops: RouteStopPoint[];
   stopColor?: string;
   theme: MapTheme;
+  onStopClick?: (stop: { stopId: string; stopName: string }) => void;
 }
 
 export function setRouteLayers(map: MapLibreMap, data: RouteLayerData): void {
   ensureLayerSources(map);
   ensureLayerStyles(map, data.theme);
   applyLayerTheme(map, data.theme);
+  stopClickRef.current = data.onStopClick;
   bindStopInteractions(map);
   const color = data.stopColor ?? ROUTE_FALLBACK_HEX;
   setSourceData(map, OVERVIEW_SOURCE_ID, buildRouteGeoJson(data.overview, data.theme));

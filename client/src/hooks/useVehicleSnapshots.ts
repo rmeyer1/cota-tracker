@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { VehiclesSnapshotV2 } from "@shared/contract";
 import {
   createDedupeFilter,
   toLegacyVehicles,
@@ -9,6 +10,8 @@ import {
 
 export interface SnapshotState {
   vehicles: Vehicle[];
+  /** Latest accepted raw snapshot for the motion engine (full vehicle list). */
+  snapshot: VehiclesSnapshotV2 | null;
   updatedAt: number | undefined;
   /** Upstream feed time in ms (0 when unknown); never client receipt time. */
   feedTimeMs: number | undefined;
@@ -28,6 +31,7 @@ function laterFeedTime(previous: number | undefined, feedTime: number): number {
 
 export function useVehicleSnapshots(source: VehicleSource): SnapshotState {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [snapshot, setSnapshot] = useState<VehiclesSnapshotV2 | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | undefined>(undefined);
   const [feedTimeMs, setFeedTimeMs] = useState<number | undefined>(undefined);
   const [staticVersion, setStaticVersion] = useState<string | undefined>(undefined);
@@ -37,10 +41,15 @@ export function useVehicleSnapshots(source: VehicleSource): SnapshotState {
 
   useEffect(() => {
     const dedupe = createDedupeFilter();
-    const unsubscribe = source.subscribe((snapshot) => {
-      setFeedTimeMs((previous) => laterFeedTime(previous, snapshot.feedTime));
-      setStaticVersion(snapshot.staticVersion);
-      const accepted = dedupe.accept(snapshot);
+    let engineFeedTime = -1;
+    const unsubscribe = source.subscribe((incoming) => {
+      setFeedTimeMs((previous) => laterFeedTime(previous, incoming.feedTime));
+      setStaticVersion(incoming.staticVersion);
+      if (incoming.feedTime > engineFeedTime) {
+        engineFeedTime = incoming.feedTime;
+        setSnapshot(incoming);
+      }
+      const accepted = dedupe.accept(incoming);
       if (!accepted) return;
       setVehicles(toLegacyVehicles(accepted));
       setUpdatedAt(accepted.serverTime);
@@ -55,5 +64,14 @@ export function useVehicleSnapshots(source: VehicleSource): SnapshotState {
     };
   }, [source]);
 
-  return { vehicles, updatedAt, feedTimeMs, staticVersion, freshness, connected, hasSnapshot };
+  return {
+    vehicles,
+    snapshot,
+    updatedAt,
+    feedTimeMs,
+    staticVersion,
+    freshness,
+    connected,
+    hasSnapshot,
+  };
 }

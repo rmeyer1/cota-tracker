@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { ROUTE_FALLBACK_HEX } from "@/config/mapLayers";
 import {
   collectOverviewShapes,
-  collectRouteShapes,
-  collectRouteStops,
+  collectRoutesShapes,
+  collectRoutesStops,
 } from "@/domain/routeLayers";
 import type { Route } from "./useTrackerData";
 import type { StaticAssetsState } from "./useStaticAssets";
@@ -26,11 +26,11 @@ function routeColorMap(routes: Route[]): Map<string, string> {
 }
 
 /**
- * Derives the selected route's shapes (all directions), the optional all-routes
- * overview and the selected route's stops from versioned static bundles.
+ * Derives the filtered routes' shapes (all directions), the optional all-routes
+ * overview and the filtered routes' stops from versioned static bundles.
  */
 export function useSelectedRouteShape(
-  selectedRouteId: string | null,
+  selectedRouteIds: string[],
   routes: Route[],
   assets: StaticAssetsState,
   showOverview: boolean
@@ -38,14 +38,12 @@ export function useSelectedRouteShape(
   return useMemo(() => {
     const { shapes: bundle, stops: stopBundle } = assets;
     if (!bundle) return EMPTY;
-    const route = routes.find((candidate) => candidate.routeId === selectedRouteId);
-    const color = route?.routeColor || ROUTE_FALLBACK_HEX;
-    const name = route?.routeShortName || selectedRouteId || "";
-    const shapes = collectRouteShapes(bundle, selectedRouteId, color, name);
+    const colors = routeColorMap(routes);
+    const shapes = collectRoutesShapes(bundle, selectedRouteIds, colors, ROUTE_FALLBACK_HEX);
     const overview = showOverview
-      ? collectOverviewShapes(bundle, routeColorMap(routes), ROUTE_FALLBACK_HEX, selectedRouteId)
+      ? collectOverviewShapes(bundle, colors, ROUTE_FALLBACK_HEX, selectedRouteIds)
       : [];
-    const stops = collectRouteStops(stopBundle, selectedRouteId);
+    const stops = collectRoutesStops(stopBundle, selectedRouteIds);
     return { shapes, overview, stops };
-  }, [assets, routes, selectedRouteId, showOverview]);
+  }, [assets, routes, selectedRouteIds, showOverview]);
 }

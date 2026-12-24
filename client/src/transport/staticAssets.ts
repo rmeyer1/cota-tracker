@@ -1,22 +1,26 @@
 import {
   shapeBundleV2Schema,
   stopBundleV2Schema,
+  tripBundleV2Schema,
   type ShapeBundleV2,
   type StopBundleV2,
+  type TripBundleV2,
 } from "@shared/contract";
 import { apiUrl } from "@/lib/queryClient";
 
-export type StaticAssetKind = "shapes" | "stops";
+export type StaticAssetKind = "shapes" | "stops" | "trips";
 
-type StaticBundle = ShapeBundleV2 | StopBundleV2;
+type StaticBundle = ShapeBundleV2 | StopBundleV2 | TripBundleV2;
 type StaticAssetMap = {
   shapes: Map<string, ShapeBundleV2>;
   stops: Map<string, StopBundleV2>;
+  trips: Map<string, TripBundleV2>;
 };
 
 const cache: StaticAssetMap = {
   shapes: new Map(),
   stops: new Map(),
+  trips: new Map(),
 };
 const inFlight = new Map<string, Promise<unknown>>();
 
@@ -40,28 +44,40 @@ async function requestAsset(
 }
 
 function parseAsset(kind: StaticAssetKind, payload: unknown): StaticBundle {
-  return kind === "shapes"
-    ? shapeBundleV2Schema.parse(payload)
-    : stopBundleV2Schema.parse(payload);
+  if (kind === "shapes") return shapeBundleV2Schema.parse(payload);
+  if (kind === "trips") return tripBundleV2Schema.parse(payload);
+  return stopBundleV2Schema.parse(payload);
 }
 
 function cached(kind: StaticAssetKind, version: string): StaticBundle | undefined {
-  return kind === "shapes" ? cache.shapes.get(version) : cache.stops.get(version);
+  if (kind === "shapes") return cache.shapes.get(version);
+  if (kind === "trips") return cache.trips.get(version);
+  return cache.stops.get(version);
 }
 
 function store(kind: StaticAssetKind, key: string, bundle: StaticBundle): void {
   if (kind === "shapes") {
-    cache.shapes.set(key, bundle as ShapeBundleV2);
-    cache.shapes.set(bundle.staticVersion, bundle as ShapeBundleV2);
-  } else {
-    cache.stops.set(key, bundle as StopBundleV2);
-    cache.stops.set(bundle.staticVersion, bundle as StopBundleV2);
+    const shapes = bundle as ShapeBundleV2;
+    cache.shapes.set(key, shapes);
+    cache.shapes.set(shapes.staticVersion, shapes);
+    return;
   }
+  if (kind === "trips") {
+    const trips = bundle as TripBundleV2;
+    cache.trips.set(key, trips);
+    cache.trips.set(trips.staticVersion, trips);
+    return;
+  }
+  const stops = bundle as StopBundleV2;
+  cache.stops.set(key, stops);
+  cache.stops.set(stops.staticVersion, stops);
 }
 
 async function loadFixture(kind: StaticAssetKind): Promise<StaticBundle> {
   const fixture = await import("./fixtureStatic");
-  return kind === "shapes" ? fixture.fixtureShapeBundle : fixture.fixtureStopBundle;
+  if (kind === "shapes") return fixture.fixtureShapeBundle;
+  if (kind === "trips") return fixture.fixtureTripBundle;
+  return fixture.fixtureStopBundle;
 }
 
 /**
@@ -105,5 +121,6 @@ export async function loadStaticAsset<T extends StaticBundle>(
 export function clearStaticAssetCache(): void {
   cache.shapes.clear();
   cache.stops.clear();
+  cache.trips.clear();
   inFlight.clear();
 }

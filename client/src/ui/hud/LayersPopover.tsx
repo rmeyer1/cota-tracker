@@ -12,6 +12,8 @@ interface LayersPopoverProps {
   onToggleCameras: () => void;
   showOverview: boolean;
   onToggleOverview: () => void;
+  liveMode: boolean;
+  onToggleLiveMode: () => void;
   onClose: () => void;
 }
 
@@ -48,6 +50,7 @@ export function LayersPopover(props: LayersPopoverProps) {
           showCameras={props.showCameras}
           onToggleCameras={props.onToggleCameras}
         />
+        <PlaybackToggle liveMode={props.liveMode} onToggleLiveMode={props.onToggleLiveMode} />
         <OverviewToggle
           showOverview={props.showOverview}
           onToggleOverview={props.onToggleOverview}
@@ -61,6 +64,29 @@ export function LayersPopover(props: LayersPopoverProps) {
         </p>
       </div>
     </section>
+  );
+}
+
+function PlaybackToggle({
+  liveMode,
+  onToggleLiveMode,
+}: {
+  liveMode: boolean;
+  onToggleLiveMode: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="hud-focus flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row hud-row-hover hud-text-12"
+      onClick={onToggleLiveMode}
+      aria-pressed={liveMode}
+      data-testid="live-mode-toggle"
+    >
+      <span>Playback</span>
+      <span className={`hud-chip ${liveMode ? "hud-accent" : ""}`} data-testid="playback-mode">
+        {liveMode ? "Live" : "Delayed ~32s"}
+      </span>
+    </button>
   );
 }
 

@@ -9,6 +9,7 @@ export interface RouteLayersInput {
   stops: RouteStopPoint[];
   stopColor?: string;
   theme: MapTheme;
+  onStopClick?: (stop: { stopId: string; stopName: string }) => void;
 }
 
 export function useRouteLayers(

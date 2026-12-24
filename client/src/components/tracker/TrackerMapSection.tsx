@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ShapeBundleV2, VehiclesSnapshotV2 } from "@shared/contract";
 import type {
   MapControls,
   RouteShape,
@@ -9,75 +10,81 @@ import type {
 import BusMap from "@/components/BusMap";
 import { TrackerLoadingState } from "./TrackerLoadingState";
 
-export interface VehicleForMap {
-  vehicleId: string;
-  tripId: string;
-  routeId: string;
-  latitude: number;
-  longitude: number;
-  bearing: number;
-  speed: number;
-  timestamp: number;
-  label: string;
-  currentStatus: string;
-}
-
 export interface UserLocation {
   latitude: number;
   longitude: number;
 }
 
 interface Props {
-  vehicles: VehicleForMap[];
+  snapshot: VehiclesSnapshotV2 | null;
+  shapesBundle: ShapeBundleV2 | null;
   routeShapes: RouteShape[];
   overviewShapes: RouteShape[];
   routeStops: RouteStopPoint[];
   userLocation: UserLocation | null;
-  selectedRouteId: string | null;
+  selectedRouteIds: string[];
+  selectedVehicleId: string | null;
+  followVehicleId: string | null;
+  liveMode: boolean;
   theme: "light" | "dark";
   routeColorMap: Map<string, string>;
   trafficIncidents: TrafficIncident[];
   trafficCameras: TrafficCamera[];
   showCameras: boolean;
   isLoading: boolean;
-  vehicleCount: number;
+  onVehicleClick: (vehicleId: string) => void;
+  onFollowExit: () => void;
+  onStopClick: (stop: { stopId: string; stopName: string }) => void;
   onMapReady: (controls: MapControls) => void;
 }
 
 /** Full-bleed map layer. Floating HUD chrome lives in ui/ and overlays this. */
 export function TrackerMapSection({
-  vehicles,
+  snapshot,
+  shapesBundle,
   routeShapes,
   overviewShapes,
   routeStops,
   userLocation,
-  selectedRouteId,
+  selectedRouteIds,
+  selectedVehicleId,
+  followVehicleId,
+  liveMode,
   theme,
   routeColorMap,
   trafficIncidents,
   trafficCameras,
   showCameras,
   isLoading,
-  vehicleCount,
+  onVehicleClick,
+  onFollowExit,
+  onStopClick,
   onMapReady,
 }: Props) {
   const [mapControls, setMapControls] = useState<MapControls | null>(null);
-  const showLoading = isLoading && vehicleCount === 0;
+  const showLoading = isLoading && routeShapes.length === 0;
 
   return (
     <div className="absolute inset-0" data-testid="map-layer">
       {showLoading ? (
-        <TrackerLoadingState vehicleCount={vehicleCount} />
+        <TrackerLoadingState vehicleCount={snapshot?.vehicles.length ?? 0} />
       ) : (
         <BusMap
-          vehicles={vehicles}
+          snapshot={snapshot}
+          shapesBundle={shapesBundle}
           routeShapes={routeShapes}
           overviewShapes={overviewShapes}
           routeStops={routeStops}
           userLocation={userLocation}
-          selectedRouteId={selectedRouteId}
+          selectedRouteIds={selectedRouteIds}
+          selectedVehicleId={selectedVehicleId}
+          followVehicleId={followVehicleId}
+          liveMode={liveMode}
           theme={theme}
           routeColorMap={routeColorMap}
+          onVehicleClick={onVehicleClick}
+          onFollowExit={onFollowExit}
+          onStopClick={onStopClick}
           onMapReady={(controls) => {
             setMapControls(controls);
             onMapReady(controls);

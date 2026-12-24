@@ -7,7 +7,7 @@ import { useHudController } from "./useHudController";
 
 interface HudShellProps {
   routes: HudRoute[];
-  selectedRouteId: string | null;
+  selectedRouteIds: string[];
   vehicleCounts: Record<string, number>;
   vehicleTotal: number;
   freshness: Freshness | null;
@@ -15,7 +15,10 @@ interface HudShellProps {
   onToggleCameras: () => void;
   showOverview: boolean;
   onToggleOverview: () => void;
-  onSelectRoute: (routeId: string | null) => void;
+  liveMode: boolean;
+  onToggleLiveMode: () => void;
+  onToggleRoute: (routeId: string) => void;
+  onClearRoutes: () => void;
   onRecenter: () => void;
   location: { latitude: number; longitude: number } | null;
   viewportHeight: number;
@@ -27,11 +30,12 @@ export function HudShell(props: HudShellProps) {
     useHudController(props.viewportHeight);
   const shared = {
     routes: props.routes,
-    selectedRouteId: props.selectedRouteId,
+    selectedRouteIds: props.selectedRouteIds,
     vehicleCounts: props.vehicleCounts,
     alerts,
     location: props.location,
-    onSelectRoute: props.onSelectRoute,
+    onToggleRoute: props.onToggleRoute,
+    onClearRoutes: props.onClearRoutes,
     onDismissAlert: dismiss,
   };
 
@@ -56,6 +60,8 @@ export function HudShell(props: HudShellProps) {
         onToggleCameras={props.onToggleCameras}
         showOverview={props.showOverview}
         onToggleOverview={props.onToggleOverview}
+        liveMode={props.liveMode}
+        onToggleLiveMode={props.onToggleLiveMode}
         location={props.location}
       />
       <MobileHud

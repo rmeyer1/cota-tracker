@@ -1,163 +1,180 @@
-import { Marker, Popup, type MapLibreMap } from "maplibre-gl";
-import { normalizeRouteColor } from "./color";
-import { createBusMarkerElement, updateBusMarkerElement } from "./markerElements";
-import { buildVehiclePopupElement } from "./popupElements";
-import type { MapVehicle } from "./types";
+import type { GeoJSONSource, MapLibreMap } from "maplibre-gl";
+import type { VehiclesSnapshotV2 } from "@shared/contract";
+import { MAP_SURFACE_HEX } from "@/config/mapLayers";
+import { createMotionEngine, type MotionEngine } from "@/domain/motionEngine";
+import type { TrackSample } from "@/domain/motionTypes";
+import type { ShapeSource } from "@/domain/shapeStore";
+import {
+  buildVehicleFeatures,
+  type VehicleFeatureCollection,
+} from "@/domain/vehicleFeatures";
+import { createFollowController } from "./followController";
+import {
+  ensureVehicleLayerStyles,
+  VEHICLE_SOURCE_ID,
+} from "./vehicleLayerDefs";
+import {
+  bindVehicleLayerInteractions,
+  contrastColors,
+  sameCollection,
+} from "./vehicleLayerHelpers";
+import type { MapTheme } from "./types";
 
-const ANIM_DURATION = 4000;
-const VEHICLE_Z_INDEX = "500";
-const POSITION_EPSILON = 0.000001;
+export interface VehicleLayerOptions {
+  theme: MapTheme;
+  shapes?: ShapeSource | null;
+  onVehicleClick?: (vehicleId: string) => void;
+  onFollowExit?: () => void;
+}
 
-type VehicleClickHandler = ((vehicle: MapVehicle) => void) | undefined;
-type ClickRef = { current: VehicleClickHandler };
-
-interface TrackedVehicle {
-  marker: Marker;
-  popup: Popup;
-  element: HTMLElement;
-  vehicle: MapVehicle;
-  fromLat: number;
-  fromLon: number;
-  toLat: number;
-  toLon: number;
-  currentLat: number;
-  currentLon: number;
-  animStartTime: number;
-  routeId: string;
-  color: string;
+export interface VehiclePresentationState {
+  theme: MapTheme;
+  routeColorMap: ReadonlyMap<string, string>;
+  selectedRouteIds: readonly string[];
+  selectedVehicleId: string | null;
 }
 
 export interface VehicleLayer {
-  sync(
-    vehicles: MapVehicle[],
-    selectedRouteId: string | null,
-    routeColorMap: Map<string, string>,
-    onVehicleClick?: (vehicle: MapVehicle) => void
-  ): void;
-  tick(now: number): void;
+  updateSnapshot(snapshot: VehiclesSnapshotV2): void;
+  setShapes(source: ShapeSource | null): void;
+  setPresentation(state: VehiclePresentationState): void;
+  setFollowVehicle(vehicleId: string | null): void;
+  setLiveMode(live: boolean): void;
+  ensureStyle(): void;
   destroy(): void;
 }
 
-function routeLabel(routeId: string): string {
-  return routeId.replace(/^0+/, "").slice(0, 4);
+interface LayerState {
+  engine: MotionEngine;
+  samples: Map<string, TrackSample>;
+  presentation: VehiclePresentationState;
+  colorMap: Map<string, string>;
+  lastSnapshot: VehiclesSnapshotV2 | null;
+  lastFeatures: VehicleFeatureCollection | null;
+  drewOnce: boolean;
 }
 
-function updateTarget(tracked: TrackedVehicle, vehicle: MapVehicle, now: number): void {
-  const dist =
-    Math.abs(tracked.toLat - vehicle.latitude) +
-    Math.abs(tracked.toLon - vehicle.longitude);
-  if (dist <= POSITION_EPSILON) return;
-  tracked.fromLat = tracked.currentLat;
-  tracked.fromLon = tracked.currentLon;
-  tracked.toLat = vehicle.latitude;
-  tracked.toLon = vehicle.longitude;
-  tracked.animStartTime = now;
-}
-
-function refreshMarker(tracked: TrackedVehicle, vehicle: MapVehicle, color: string): void {
-  tracked.vehicle = vehicle;
-  if (tracked.routeId !== vehicle.routeId || tracked.color !== color) {
-    updateBusMarkerElement(tracked.element, color, routeLabel(vehicle.routeId));
-    tracked.routeId = vehicle.routeId;
-    tracked.color = color;
-  }
-  tracked.popup.setDOMContent(buildVehiclePopupElement(vehicle));
-}
-
-function createTrackedVehicle(
-  map: MapLibreMap,
-  vehicle: MapVehicle,
-  color: string,
-  now: number,
-  clickRef: ClickRef
-): TrackedVehicle {
-  const element = createBusMarkerElement(color, routeLabel(vehicle.routeId));
-  element.style.zIndex = VEHICLE_Z_INDEX;
-  const popup = new Popup({
-    closeButton: true,
-    closeOnClick: true,
-    focusAfterOpen: false,
-    maxWidth: "240px",
-  }).setDOMContent(buildVehiclePopupElement(vehicle));
-  const marker = new Marker({ element, anchor: "bottom" })
-    .setLngLat([vehicle.longitude, vehicle.latitude])
-    .setPopup(popup)
-    .addTo(map);
-  const tracked: TrackedVehicle = {
-    marker,
-    popup,
-    element,
-    vehicle,
-    fromLat: vehicle.latitude,
-    fromLon: vehicle.longitude,
-    toLat: vehicle.latitude,
-    toLon: vehicle.longitude,
-    currentLat: vehicle.latitude,
-    currentLon: vehicle.longitude,
-    animStartTime: now,
-    routeId: vehicle.routeId,
-    color,
+function makeState(theme: MapTheme, shapes: ShapeSource | null | undefined): LayerState {
+  return {
+    engine: createMotionEngine({ shapes: shapes ?? null }),
+    samples: new Map(),
+    presentation: {
+      theme,
+      routeColorMap: new Map(),
+      selectedRouteIds: [],
+      selectedVehicleId: null,
+    },
+    colorMap: new Map(),
+    lastSnapshot: null,
+    lastFeatures: null,
+    drewOnce: false,
   };
-  marker.on("click", () => clickRef.current?.(tracked.vehicle));
-  return tracked;
 }
 
-function removeStaleVehicles(
-  tracked: Map<string, TrackedVehicle>,
-  currentIds: Set<string>
+function writeSource(
+  map: MapLibreMap,
+  state: LayerState,
+  current: TrackSample[]
 ): void {
-  tracked.forEach((entry, id) => {
-    if (currentIds.has(id)) return;
-    entry.marker.remove();
-    tracked.delete(id);
+  const collection = buildVehicleFeatures(current, {
+    routeColorMap: state.colorMap,
+    surfaceHex: MAP_SURFACE_HEX[state.presentation.theme],
+    selectedRouteIds: state.presentation.selectedRouteIds,
+    selectedVehicleId: state.presentation.selectedVehicleId,
   });
+  if (state.drewOnce && sameCollection(collection, state.lastFeatures)) return;
+  const source = map.getSource(VEHICLE_SOURCE_ID) as GeoJSONSource | undefined;
+  if (!source) return;
+  state.drewOnce = true;
+  state.lastFeatures = collection;
+  source.setData(collection as never);
 }
 
-export function createVehicleLayer(map: MapLibreMap): VehicleLayer {
-  const tracked = new Map<string, TrackedVehicle>();
-  const clickRef: ClickRef = { current: undefined };
+/**
+ * GPU vehicle layer: samples the FE-5 motion engine once per rAF frame outside
+ * React and writes a single GeoJSON source. No per-vehicle DOM nodes exist.
+ */
+export function createVehicleLayer(
+  map: MapLibreMap,
+  options: VehicleLayerOptions
+): VehicleLayer {
+  const state = makeState(options.theme, options.shapes);
+  let followId: string | null = null;
+  let followStarted = false;
+  let frame = 0;
+
+  const follow = createFollowController(map, () => {
+    followId = null;
+    followStarted = false;
+    options.onFollowExit?.();
+  });
+
+  ensureVehicleLayerStyles(map);
+  const unbind = bindVehicleLayerInteractions(map, (id) => options.onVehicleClick?.(id));
+
+  const syncFollow = () => {
+    if (!followId) return;
+    const sample = state.samples.get(followId);
+    if (!sample) return;
+    if (!followStarted) {
+      follow.start(sample);
+      followStarted = true;
+      return;
+    }
+    follow.update(sample);
+  };
+
+  const tick = () => {
+    frame = requestAnimationFrame(tick);
+    const current = state.engine.sampleTracks(Date.now());
+    state.samples = new Map(current.map((sample) => [sample.id, sample]));
+    syncFollow();
+    writeSource(map, state, current);
+  };
+
+  frame = requestAnimationFrame(tick);
 
   return {
-    sync(vehicles, selectedRouteId, routeColorMap, onVehicleClick) {
-      clickRef.current = onVehicleClick;
-      const filtered = selectedRouteId
-        ? vehicles.filter((v) => v.routeId === selectedRouteId)
-        : vehicles;
-      const currentIds = new Set(filtered.map((v) => v.vehicleId));
-      const now = performance.now();
-      removeStaleVehicles(tracked, currentIds);
-      filtered.forEach((vehicle) => {
-        const color = normalizeRouteColor(routeColorMap.get(vehicle.routeId));
-        const existing = tracked.get(vehicle.vehicleId);
-        if (existing) {
-          updateTarget(existing, vehicle, now);
-          refreshMarker(existing, vehicle, color);
-          return;
-        }
-        tracked.set(
-          vehicle.vehicleId,
-          createTrackedVehicle(map, vehicle, color, now, clickRef)
-        );
-      });
+    updateSnapshot(snapshot) {
+      if (snapshot === state.lastSnapshot) return;
+      state.lastSnapshot = snapshot;
+      state.engine.updateTracks(snapshot);
     },
-    tick(now) {
-      tracked.forEach((entry) => {
-        const raw = Math.min((now - entry.animStartTime) / ANIM_DURATION, 1);
-        const eased = 1 - Math.pow(1 - raw, 3);
-        const lat = entry.fromLat + (entry.toLat - entry.fromLat) * eased;
-        const lon = entry.fromLon + (entry.toLon - entry.fromLon) * eased;
-        const moved =
-          Math.abs(lat - entry.currentLat) > 1e-7 ||
-          Math.abs(lon - entry.currentLon) > 1e-7;
-        if (!moved) return;
-        entry.currentLat = lat;
-        entry.currentLon = lon;
-        entry.marker.setLngLat([lon, lat]);
-      });
+    setShapes(source) {
+      state.engine.setShapes(source ?? null);
+    },
+    setPresentation(next) {
+      const changed =
+        next.theme !== state.presentation.theme ||
+        next.routeColorMap !== state.presentation.routeColorMap;
+      state.presentation = next;
+      if (changed) state.colorMap = contrastColors(next.routeColorMap, next.theme);
+    },
+    setFollowVehicle(vehicleId) {
+      if (followId === vehicleId) return;
+      followId = vehicleId;
+      followStarted = false;
+      follow.stop();
+      if (!vehicleId) return;
+      const sample = state.samples.get(vehicleId);
+      if (sample) {
+        follow.start(sample);
+        followStarted = true;
+      }
+    },
+    setLiveMode(live) {
+      state.engine.setLiveMode(live);
+    },
+    ensureStyle() {
+      ensureVehicleLayerStyles(map);
+      state.lastFeatures = null;
     },
     destroy() {
-      tracked.forEach((entry) => entry.marker.remove());
-      tracked.clear();
+      cancelAnimationFrame(frame);
+      follow.destroy();
+      unbind();
+      state.engine.reset();
+      state.samples.clear();
     },
   };
 }

@@ -12,14 +12,15 @@ interface MobileHudProps {
   tab: MobileTab;
   metrics: SheetMetrics;
   routes: HudRoute[];
-  selectedRouteId: string | null;
+  selectedRouteIds: string[];
   vehicleCounts: Record<string, number>;
   alerts: HudAlert[];
   location: { latitude: number; longitude: number } | null;
   onToggleLayers: () => void;
   onDetentChange: (detent: SheetDetent) => void;
   onTabChange: (tab: MobileTab) => void;
-  onSelectRoute: (routeId: string | null) => void;
+  onToggleRoute: (routeId: string) => void;
+  onClearRoutes: () => void;
   onDismissAlert: (id: string) => void;
 }
 
@@ -38,10 +39,11 @@ export function MobileHud(props: MobileHudProps) {
         activeTab={props.tab}
         onTabChange={props.onTabChange}
         routes={props.routes}
-        selectedRouteId={props.selectedRouteId}
+        selectedRouteIds={props.selectedRouteIds}
         vehicleCounts={props.vehicleCounts}
         alerts={props.alerts}
-        onSelectRoute={props.onSelectRoute}
+        onToggleRoute={props.onToggleRoute}
+        onClearRoutes={props.onClearRoutes}
         onDismissAlert={props.onDismissAlert}
         location={props.location}
       />
