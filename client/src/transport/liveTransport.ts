@@ -109,6 +109,7 @@ class LiveTransport {
 
   private handlePollFailure = (): void => {
     this.ingest.setPollingConnected(false);
+    this.ingest.refreshFreshness();
   };
 
   private handleFrame = (payload: unknown): void => {

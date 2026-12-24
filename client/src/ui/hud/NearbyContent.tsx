@@ -3,9 +3,10 @@ import { NearbyList } from "./NearbyList";
 
 interface NearbyContentProps {
   location: { latitude: number; longitude: number } | null;
+  onSelectStop?: (stop: { stopId: string; stopName: string }) => void;
 }
 
-export function NearbyContent({ location }: NearbyContentProps) {
+export function NearbyContent({ location, onSelectStop }: NearbyContentProps) {
   const { results, isLoading, error } = useNearbyEta(location);
 
   if (!location) {
@@ -16,5 +17,12 @@ export function NearbyContent({ location }: NearbyContentProps) {
     );
   }
 
-  return <NearbyList results={results} isLoading={isLoading} error={error} />;
+  return (
+    <NearbyList
+      results={results}
+      isLoading={isLoading}
+      error={error}
+      onSelectStop={onSelectStop}
+    />
+  );
 }

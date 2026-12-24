@@ -29,7 +29,7 @@ export function NearbyDrawer({ open, location, onClose }: NearbyDrawerProps) {
         </div>
         <button
           type="button"
-          className="hud-icon-btn !h-6 !min-w-6"
+          className="hud-icon-btn"
           onClick={onClose}
           aria-label="Close nearby arrivals"
           data-testid="nearby-close"

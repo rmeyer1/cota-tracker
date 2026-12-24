@@ -20,7 +20,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-fade-in {
+  .hud-fade-in,
+  .animate-pulse-dot,
+  .hud-skeleton {
     animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

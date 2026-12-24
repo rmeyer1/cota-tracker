@@ -7,28 +7,29 @@ interface NearbyListProps {
   results: HudNearbyStop[];
   isLoading: boolean;
   error: boolean;
+  onSelectStop?: (stop: { stopId: string; stopName: string }) => void;
 }
 
-export function NearbyList({ results, isLoading, error }: NearbyListProps) {
+export function NearbyList({ results, isLoading, error, onSelectStop }: NearbyListProps) {
   if (isLoading) return <NearbyLoading />;
   if (error) {
     return (
-      <p className="hud-text-12 hud-muted px-1 py-4" data-testid="nearby-error">
+      <p className="hud-text-12 hud-muted px-1 py-4" data-testid="nearby-error" role="status">
         Unable to load arrival times.
       </p>
     );
   }
   if (results.length === 0) {
     return (
-      <p className="hud-text-12 hud-muted px-1 py-4" data-testid="nearby-empty">
+      <p className="hud-text-12 hud-muted px-1 py-4" data-testid="nearby-empty" role="status">
         No nearby stops found. Move the map or zoom out.
       </p>
     );
   }
   return (
-    <ul className="space-y-2" data-testid="nearby-panel">
+    <ul className="space-y-2" data-testid="nearby-panel" aria-label="Nearby stops">
       {results.map((result) => (
-        <NearbyStopCard key={result.stop.stopId} result={result} />
+        <NearbyStopCard key={result.stop.stopId} result={result} onSelectStop={onSelectStop} />
       ))}
     </ul>
   );
@@ -44,18 +45,40 @@ function NearbyLoading() {
   );
 }
 
-function NearbyStopCard({ result }: { result: HudNearbyStop }) {
+function NearbyStopCard({
+  result,
+  onSelectStop,
+}: {
+  result: HudNearbyStop;
+  onSelectStop?: (stop: { stopId: string; stopName: string }) => void;
+}) {
+  const heading = (
+    <div className="flex items-start gap-2">
+      <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: "var(--hud-accent)" }} />
+      <div className="min-w-0 flex-1">
+        <p className="hud-text-12 font-semibold truncate">{result.stop.stopName}</p>
+        <p className="hud-text-10 hud-muted hud-tnum">
+          {formatDistance(result.stop.distanceMeters)} · {result.stop.walkMinutes} min walk
+        </p>
+      </div>
+    </div>
+  );
   return (
     <li className="rounded-[var(--r-sm)] p-2.5 hud-row" data-testid={`nearby-stop-${result.stop.stopId}`}>
-      <div className="flex items-start gap-2">
-        <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: "var(--hud-accent)" }} />
-        <div className="min-w-0 flex-1">
-          <p className="hud-text-12 font-semibold truncate">{result.stop.stopName}</p>
-          <p className="hud-text-10 hud-muted hud-tnum">
-            {formatDistance(result.stop.distanceMeters)} · {result.stop.walkMinutes} min walk
-          </p>
-        </div>
-      </div>
+      {onSelectStop ? (
+        <button
+          type="button"
+          className="hud-focus hud-touch w-full rounded-[var(--r-sm)] text-left"
+          onClick={() =>
+            onSelectStop({ stopId: result.stop.stopId, stopName: result.stop.stopName })
+          }
+          data-testid={`nearby-stop-select-${result.stop.stopId}`}
+        >
+          {heading}
+        </button>
+      ) : (
+        heading
+      )}
       <div className="mt-2 space-y-1.5 pl-5">
         {result.vehicles.length === 0 ? (
           <p className="hud-text-11 hud-muted">No buses approaching</p>

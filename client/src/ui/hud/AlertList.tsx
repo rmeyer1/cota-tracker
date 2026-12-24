@@ -60,7 +60,7 @@ function AlertRow({ alert, onDismiss }: { alert: HudAlert; onDismiss: (id: strin
         </div>
         <button
           type="button"
-          className="hud-icon-btn !h-6 !min-w-6 shrink-0"
+          className="hud-icon-btn shrink-0"
           onClick={() => onDismiss(alert.id)}
           aria-label="Dismiss alert"
           data-testid={`dismiss-alert-${alert.id}`}

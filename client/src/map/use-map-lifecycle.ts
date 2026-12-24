@@ -9,6 +9,7 @@ export interface MapLifecycleOptions {
   containerRef: { current: HTMLDivElement | null };
   theme: MapTheme;
   userLocation: UserLocation | null;
+  reducedMotion?: boolean;
   onMapReady?: (controls: MapControls) => void;
 }
 
@@ -23,6 +24,7 @@ interface MapInitRefs {
   styleReady: { current: boolean };
   theme: { current: MapTheme };
   user: { current: UserLocation | null };
+  reduced: { current: boolean };
   onReady: { current: ((controls: MapControls) => void) | undefined };
 }
 
@@ -46,7 +48,11 @@ function initMap(
   map.on("styledataloading", handleStyleLoading);
   map.on("style.load", handleStyleLoad);
   refs.map.current = map;
-  refs.onReady.current?.(createCameraControls(map, () => refs.user.current));
+  refs.onReady.current?.(
+    createCameraControls(map, () => refs.user.current, {
+      isReducedMotion: () => refs.reduced.current,
+    })
+  );
   return () => {
     map.off("styledataloading", handleStyleLoading);
     map.off("style.load", handleStyleLoad);
@@ -60,17 +66,20 @@ export function useMapLifecycle({
   containerRef,
   theme,
   userLocation,
+  reducedMotion = false,
   onMapReady,
 }: MapLifecycleOptions): MapLifecycleState {
   const mapRef = useRef<MapLibreMap | null>(null);
   const themeRef = useRef(theme);
   const userRef = useRef(userLocation);
+  const reducedRef = useRef(reducedMotion);
   const centeredRef = useRef(false);
   const callbackRef = useRef(onMapReady);
   const styleReadyRef = useRef(false);
   const [styleVersion, setStyleVersion] = useState(0);
   themeRef.current = theme;
   userRef.current = userLocation;
+  reducedRef.current = reducedMotion;
   callbackRef.current = onMapReady;
 
   useEffect(() => {
@@ -81,6 +90,7 @@ export function useMapLifecycle({
       styleReady: styleReadyRef,
       theme: themeRef,
       user: userRef,
+      reduced: reducedRef,
       onReady: callbackRef,
     };
     return initMap(container, refs, () => setStyleVersion((version) => version + 1));

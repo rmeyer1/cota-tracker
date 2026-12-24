@@ -31,6 +31,7 @@ export default function BusMap({
   selectedVehicleId,
   followVehicleId,
   liveMode,
+  reducedMotion = false,
   onVehicleClick,
   onFollowExit,
   onStopClick,
@@ -46,6 +47,7 @@ export default function BusMap({
     containerRef,
     theme,
     userLocation,
+    reducedMotion,
     onMapReady,
   });
   const selected = routeShapes.length ? routeShapes : NO_SHAPES;
@@ -65,6 +67,7 @@ export default function BusMap({
     selectedVehicleId,
     followVehicleId,
     liveMode,
+    reducedMotion,
     onVehicleClick,
     onFollowExit,
   });

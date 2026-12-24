@@ -1,4 +1,6 @@
 import type { Freshness } from "@/domain/freshness";
+import type { FeedBanner } from "@/domain/feedStatus";
+import type { VehicleListRow } from "@/domain/vehicleList";
 import type { HudAlert, HudRoute } from "./types";
 import { DesktopPanel } from "./DesktopPanel";
 import { DesktopPillBar } from "./DesktopPillBar";
@@ -9,8 +11,12 @@ interface DesktopHudProps {
   selectedRouteIds: string[];
   vehicleCounts: Record<string, number>;
   vehicleTotal: number;
+  vehicles: VehicleListRow[];
+  selectedVehicleId: string | null;
   freshness: Freshness | null;
   alerts: HudAlert[];
+  banners: FeedBanner[];
+  onSelectVehicle: (vehicleId: string) => void;
   overlay: OverlayVisibility;
   onToggleRoute: (routeId: string) => void;
   onClearRoutes: () => void;
@@ -27,7 +33,11 @@ export function DesktopHud(props: DesktopHudProps) {
         selectedRouteIds={props.selectedRouteIds}
         vehicleCounts={props.vehicleCounts}
         vehicleTotal={props.vehicleTotal}
+        vehicles={props.vehicles}
+        selectedVehicleId={props.selectedVehicleId}
         alerts={props.alerts}
+        banners={props.banners}
+        onSelectVehicle={props.onSelectVehicle}
         onToggleRoute={props.onToggleRoute}
         onClearRoutes={props.onClearRoutes}
         onDismissAlert={props.onDismissAlert}

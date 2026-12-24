@@ -22,6 +22,7 @@ export interface TrackerController {
   showWholeLine: (routeId: string) => void;
   selectStop: (stop: SelectedStop) => void;
   closeStop: () => void;
+  clearSelection: () => void;
   toggleLiveMode: () => void;
   setMapControls: (controls: MapControls | null) => void;
 }
@@ -61,6 +62,11 @@ export function useTrackerController(): TrackerController {
     setFollowVehicleId(null);
   }, []);
   const closeStop = useCallback(() => setSelectedStop(null), []);
+  const clearSelection = useCallback(() => {
+    setSelectedVehicleId(null);
+    setFollowVehicleId(null);
+    setSelectedStop(null);
+  }, []);
   const toggleLiveMode = useCallback(() => setLiveMode((prev) => !prev), []);
 
   return {
@@ -78,6 +84,7 @@ export function useTrackerController(): TrackerController {
     showWholeLine,
     selectStop,
     closeStop,
+    clearSelection,
     toggleLiveMode,
     setMapControls: setControls,
   };

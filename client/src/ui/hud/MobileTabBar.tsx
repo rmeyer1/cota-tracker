@@ -1,4 +1,4 @@
-export type MobileTab = "near" | "routes" | "alerts";
+export type MobileTab = "near" | "routes" | "buses" | "alerts";
 
 interface TabBarProps {
   activeTab: MobileTab;
@@ -6,10 +6,11 @@ interface TabBarProps {
   onTabChange: (tab: MobileTab) => void;
 }
 
-const TABS: { id: MobileTab; label: string }[] = [
-  { id: "near", label: "Near me" },
-  { id: "routes", label: "Routes" },
-  { id: "alerts", label: "Alerts" },
+const TABS: { id: MobileTab; label: string; short: string }[] = [
+  { id: "near", label: "Near me", short: "Near" },
+  { id: "routes", label: "Routes", short: "Routes" },
+  { id: "buses", label: "Buses", short: "Buses" },
+  { id: "alerts", label: "Alerts", short: "Alerts" },
 ];
 
 export function TabBar({ activeTab, alertCount, onTabChange }: TabBarProps) {
@@ -24,12 +25,14 @@ export function TabBar({ activeTab, alertCount, onTabChange }: TabBarProps) {
           key={tab.id}
           type="button"
           role="tab"
-          className="hud-tab hud-focus hud-tnum inline-flex items-center justify-center gap-1"
           aria-selected={activeTab === tab.id}
+          aria-label={tab.label}
+          className="hud-tab hud-focus hud-tnum inline-flex items-center justify-center gap-1"
           onClick={() => onTabChange(tab.id)}
           data-testid={`sheet-tab-${tab.id}`}
         >
-          {tab.label}
+          <span className="hidden min-[360px]:inline">{tab.label}</span>
+          <span className="min-[360px]:hidden">{tab.short}</span>
           {tab.id === "alerts" && alertCount > 0 && (
             <span className="opacity-75">{alertCount}</span>
           )}

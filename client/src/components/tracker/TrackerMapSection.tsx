@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import type { ShapeBundleV2, VehiclesSnapshotV2 } from "@shared/contract";
 import type {
   MapControls,
@@ -7,8 +7,9 @@ import type {
   TrafficCamera,
   TrafficIncident,
 } from "@/components/BusMap";
-import BusMap from "@/components/BusMap";
 import { TrackerLoadingState } from "./TrackerLoadingState";
+
+const BusMap = lazy(() => import("@/components/BusMap"));
 
 export interface UserLocation {
   latitude: number;
@@ -26,6 +27,7 @@ interface Props {
   selectedVehicleId: string | null;
   followVehicleId: string | null;
   liveMode: boolean;
+  reducedMotion: boolean;
   theme: "light" | "dark";
   routeColorMap: Map<string, string>;
   trafficIncidents: TrafficIncident[];
@@ -50,6 +52,7 @@ export function TrackerMapSection({
   selectedVehicleId,
   followVehicleId,
   liveMode,
+  reducedMotion,
   theme,
   routeColorMap,
   trafficIncidents,
@@ -69,30 +72,33 @@ export function TrackerMapSection({
       {showLoading ? (
         <TrackerLoadingState vehicleCount={snapshot?.vehicles.length ?? 0} />
       ) : (
-        <BusMap
-          snapshot={snapshot}
-          shapesBundle={shapesBundle}
-          routeShapes={routeShapes}
-          overviewShapes={overviewShapes}
-          routeStops={routeStops}
-          userLocation={userLocation}
-          selectedRouteIds={selectedRouteIds}
-          selectedVehicleId={selectedVehicleId}
-          followVehicleId={followVehicleId}
-          liveMode={liveMode}
-          theme={theme}
-          routeColorMap={routeColorMap}
-          onVehicleClick={onVehicleClick}
-          onFollowExit={onFollowExit}
-          onStopClick={onStopClick}
-          onMapReady={(controls) => {
-            setMapControls(controls);
-            onMapReady(controls);
-          }}
-          trafficIncidents={trafficIncidents}
-          trafficCameras={trafficCameras}
-          showCameras={showCameras}
-        />
+        <Suspense fallback={<TrackerLoadingState vehicleCount={snapshot?.vehicles.length ?? 0} />}>
+          <BusMap
+            snapshot={snapshot}
+            shapesBundle={shapesBundle}
+            routeShapes={routeShapes}
+            overviewShapes={overviewShapes}
+            routeStops={routeStops}
+            userLocation={userLocation}
+            selectedRouteIds={selectedRouteIds}
+            selectedVehicleId={selectedVehicleId}
+            followVehicleId={followVehicleId}
+            liveMode={liveMode}
+            reducedMotion={reducedMotion}
+            theme={theme}
+            routeColorMap={routeColorMap}
+            onVehicleClick={onVehicleClick}
+            onFollowExit={onFollowExit}
+            onStopClick={onStopClick}
+            onMapReady={(controls) => {
+              setMapControls(controls);
+              onMapReady(controls);
+            }}
+            trafficIncidents={trafficIncidents}
+            trafficCameras={trafficCameras}
+            showCameras={showCameras}
+          />
+        </Suspense>
       )}
       {mapControls && <span className="sr-only" data-testid="map-ready" />}
     </div>

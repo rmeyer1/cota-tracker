@@ -1,3 +1,4 @@
+import { effectiveDuration } from "@/domain/motionPreference";
 import type { MapControls, UserLocation } from "./types";
 
 export interface CameraControlMap {
@@ -6,21 +7,30 @@ export interface CameraControlMap {
   flyTo: (options: { center: [number, number]; zoom?: number; duration?: number }) => unknown;
 }
 
+export interface CameraControlOptions {
+  isReducedMotion?: () => boolean;
+}
+
 const ZOOM_DURATION = 200;
 const RECENTER_ZOOM = 15;
 const RECENTER_DURATION = 800;
 const FOCUS_DURATION = 600;
 
+function durationFor(base: number, options: CameraControlOptions): number {
+  return effectiveDuration(base, options.isReducedMotion?.() ?? false);
+}
+
 export function createCameraControls(
   map: CameraControlMap,
-  getUserLocation: () => UserLocation | null
+  getUserLocation: () => UserLocation | null,
+  options: CameraControlOptions = {}
 ): MapControls {
   return {
     zoomIn: () => {
-      map.zoomIn({ duration: ZOOM_DURATION });
+      map.zoomIn({ duration: durationFor(ZOOM_DURATION, options) });
     },
     zoomOut: () => {
-      map.zoomOut({ duration: ZOOM_DURATION });
+      map.zoomOut({ duration: durationFor(ZOOM_DURATION, options) });
     },
     recenter: () => {
       const location = getUserLocation();
@@ -28,14 +38,14 @@ export function createCameraControls(
       map.flyTo({
         center: [location.longitude, location.latitude],
         zoom: RECENTER_ZOOM,
-        duration: RECENTER_DURATION,
+        duration: durationFor(RECENTER_DURATION, options),
       });
     },
     focus: (lat: number, lon: number, zoom?: number) => {
       map.flyTo({
         center: [lon, lat],
         zoom: zoom ?? RECENTER_ZOOM,
-        duration: FOCUS_DURATION,
+        duration: durationFor(FOCUS_DURATION, options),
       });
     },
   };

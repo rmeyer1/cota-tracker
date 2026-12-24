@@ -33,7 +33,7 @@ export function AlertsDrawer({ open, alerts, onDismiss, onClose }: AlertsDrawerP
         </div>
         <button
           type="button"
-          className="hud-icon-btn !h-6 !min-w-6"
+          className="hud-icon-btn"
           onClick={onClose}
           aria-label="Close alerts"
           data-testid="alerts-close"
