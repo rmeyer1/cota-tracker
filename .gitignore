@@ -9,3 +9,7 @@ vite.config.ts.*
 *.db-wal
 .env
 package-lock.json
+test-results
+playwright-report
+blob-report
+playwright/.cache

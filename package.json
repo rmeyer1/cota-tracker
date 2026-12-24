@@ -14,6 +14,8 @@
     "check:size": "node script/check-file-size.mjs",
     "check:boundaries": "node script/check-boundaries.mjs",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run check:size && npm run check:boundaries",
+    "test:e2e": "VITE_E2E=1 vite build && playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "db:push": "drizzle-kit push"
   },
   "dependencies": {
@@ -58,6 +60,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
     "@types/compression": "^1.8.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
