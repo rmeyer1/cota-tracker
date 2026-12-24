@@ -1,5 +1,9 @@
-import { storage } from "../storage";
 import { getCachedTripUpdates, getCachedVehicles } from "../cache/liveState";
+import { findNearbyStops } from "../static/nearby";
+import type { RouteCatalogRow } from "../static/routes";
+import type { StaticBundleSet } from "../static/store";
+import type { StopIndexRow } from "../static/stops";
+import { findStop } from "../static/v1-reads";
 
 // Haversine distance in km (used only for vehicle-to-stop distance in ETA calculation)
 export function haversine(
@@ -34,12 +38,13 @@ export interface StopEtaRow {
   distUserToStop: number;
 }
 
-export async function buildStopEtas(
+export function buildStopEtas(
+  bundle: StaticBundleSet,
   stopId: string,
   userLat: number,
   userLon: number,
-): Promise<{ etas: StopEtaRow[]; stop: NonNullable<Awaited<ReturnType<typeof storage.getStop>>> } | null> {
-  const stop = await storage.getStop(stopId);
+): { etas: StopEtaRow[]; stop: StopIndexRow } | null {
+  const stop = findStop(bundle, stopId);
   if (!stop) return null;
 
   const vehicles = getCachedVehicles();
@@ -93,27 +98,20 @@ export interface NearbyStopResult {
   }[];
 }
 
-async function routeLookup(): Promise<Map<string, { routeShortName: string; routeColor: string }>> {
+function routeLookup(bundle: StaticBundleSet): Map<string, RouteCatalogRow> {
   const vehicles = getCachedVehicles();
-  const routeMap = new Map<string, { routeShortName: string; routeColor: string }>();
-  const uniqueRouteIds = [...new Set(vehicles.map((v) => v.routeId))];
-  await Promise.all(
-    uniqueRouteIds.map(async (routeId) => {
-      const route = await storage.getRoute(routeId);
-      if (route) {
-        routeMap.set(routeId, {
-          routeShortName: route.routeShortName,
-          routeColor: route.routeColor || "1976D2",
-        });
-      }
-    }),
-  );
+  const routeMap = new Map<string, RouteCatalogRow>();
+  for (const v of vehicles) {
+    if (!Object.hasOwn(bundle.routesCatalog, v.routeId)) continue;
+    const route = bundle.routesCatalog[v.routeId];
+    routeMap.set(v.routeId, route);
+  }
   return routeMap;
 }
 
 function nearbyVehiclesForStop(
   stop: { stopId: string; stopName: string; stopLat: number; stopLon: number; distance: number },
-  routeMap: Map<string, { routeShortName: string; routeColor: string }>,
+  routeMap: Map<string, RouteCatalogRow>,
 ): NearbyStopResult {
   const vehicles = getCachedVehicles();
   const nearbyVehicles = vehicles
@@ -147,11 +145,12 @@ function nearbyVehiclesForStop(
   };
 }
 
-export async function buildNearbyEtas(
+export function buildNearbyEtas(
+  bundle: StaticBundleSet,
   userLat: number,
   userLon: number,
-): Promise<NearbyStopResult[]> {
-  const nearbyStops = (await storage.getStopsNearby(userLat, userLon, 0.8)).slice(0, 5);
-  const routeMap = await routeLookup();
-  return Promise.all(nearbyStops.map((stop) => nearbyVehiclesForStop(stop, routeMap)));
+): NearbyStopResult[] {
+  const nearbyStops = findNearbyStops(bundle.stopsIndex, userLat, userLon, 0.8).slice(0, 5);
+  const routeMap = routeLookup(bundle);
+  return nearbyStops.map((stop) => nearbyVehiclesForStop(stop, routeMap));
 }

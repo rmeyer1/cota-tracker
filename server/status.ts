@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import { storage, pool } from "./storage";
+import { pool } from "./storage";
 import {
   getCachedAlerts,
   getCachedVehicles,
@@ -18,7 +18,6 @@ import { currentStaticStatus, type StaticStatusDiagnostics } from "./static/diag
 export interface StatusDeps {
   dbHealth: () => Promise<DbHealth>;
   redisHealth: () => Promise<RedisHealth>;
-  hasData: () => Promise<boolean>;
   now?: () => number;
   feedTimeMs?: () => number;
   tripFeedTimeMs?: () => number;
@@ -38,7 +37,6 @@ function defaultDeps(): StatusDeps {
   return {
     dbHealth: () => dbHealthCheck(pool),
     redisHealth: () => redisHealthCheck(getRedisProbe()),
-    hasData: () => storage.hasData(),
     now: () => Date.now(),
     feedTimeMs: () => getLastFetchTime(),
     tripFeedTimeMs: () => getLastTripUpdatesFetchTime(),
@@ -70,15 +68,15 @@ function buildDiagnostics(deps: StatusDeps, nowMs: number) {
 
 async function buildStatus(deps: StatusDeps) {
   const [db, redis] = await Promise.all([deps.dbHealth(), deps.redisHealth()]);
-  const hasData = db.ok ? await deps.hasData().catch(() => false) : false;
   const nowMs = (deps.now ?? Date.now)();
   const { feedTimeMs, feed, tripFeed, ws } = buildDiagnostics(deps, nowMs);
   const weather = getCachedWeather();
   const traffic = getCachedTraffic();
+  const staticDiagnostics = (deps.staticStatus ?? (() => currentStaticStatus(nowMs)))();
   return {
-    ...buildFeedFields(hasData, feedTimeMs, feed, tripFeed),
+    ...buildFeedFields(staticDiagnostics.loaded, feedTimeMs, feed, tripFeed),
     ...buildAuxiliaryFields(weather, traffic),
-    static: (deps.staticStatus ?? (() => currentStaticStatus(nowMs)))(),
+    static: staticDiagnostics,
     uptime: process.uptime(),
     status: db.ok ? "ok" : "degraded",
     db,
@@ -92,13 +90,13 @@ async function buildStatus(deps: StatusDeps) {
 }
 
 function buildFeedFields(
-  hasData: boolean,
+  staticLoaded: boolean,
   feedTimeMs: number,
   feed: FeedDiagnostics,
   tripFeed: FeedDiagnostics,
 ) {
   return {
-    gtfsLoaded: hasData,
+    gtfsLoaded: staticLoaded,
     vehicleCount: getCachedVehicles().length,
     alertCount: getCachedAlerts().length,
     lastRealtimeUpdate: feedTimeMs,
