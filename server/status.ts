@@ -1,16 +1,35 @@
 import type { Express } from "express";
 import { storage, pool } from "./storage";
-import { getCachedVehicles, getCachedAlerts, getLastFetchTime } from "./cache/liveState";
+import {
+  getCachedAlerts,
+  getCachedVehicles,
+  getLastFetchTime,
+  getLastTripUpdatesFetchTime,
+} from "./cache/liveState";
 import { getCachedWeather } from "./weather";
 import { getCachedTraffic } from "./traffic";
 import { getRedisProbe } from "./redis-cache";
 import { getClientCount, isWebSocketAvailable } from "./websocket";
+import { getV2ClientCount, isV2WebSocketAvailable } from "./v2/ws";
 import { dbHealthCheck, redisHealthCheck, type DbHealth, type RedisHealth } from "./health";
+import { describeFeed, describeWs, type FeedDiagnostics, type WsDiagnostics } from "./status-diagnostics";
 
 export interface StatusDeps {
   dbHealth: () => Promise<DbHealth>;
   redisHealth: () => Promise<RedisHealth>;
   hasData: () => Promise<boolean>;
+  now?: () => number;
+  feedTimeMs?: () => number;
+  tripFeedTimeMs?: () => number;
+  ws?: () => WsDiagnostics;
+}
+
+export interface FeedSummary {
+  feedTime: number | null;
+  feedAgeMs: number | null;
+  feedAgeSeconds: number | null;
+  staleAfterMs: number;
+  fresh: boolean | null;
 }
 
 function defaultDeps(): StatusDeps {
@@ -18,35 +37,86 @@ function defaultDeps(): StatusDeps {
     dbHealth: () => dbHealthCheck(pool),
     redisHealth: () => redisHealthCheck(getRedisProbe()),
     hasData: () => storage.hasData(),
+    now: () => Date.now(),
+    feedTimeMs: () => getLastFetchTime(),
+    tripFeedTimeMs: () => getLastTripUpdatesFetchTime(),
+    ws: () =>
+      describeWs(
+        { available: isWebSocketAvailable(), clientCount: getClientCount() },
+        { available: isV2WebSocketAvailable(), clientCount: getV2ClientCount() },
+      ),
+  };
+}
+
+function defaultWs(): WsDiagnostics {
+  return describeWs(
+    { available: isWebSocketAvailable(), clientCount: getClientCount() },
+    { available: isV2WebSocketAvailable(), clientCount: getV2ClientCount() },
+  );
+}
+
+function buildDiagnostics(deps: StatusDeps, nowMs: number) {
+  const feedTimeMs = deps.feedTimeMs?.() ?? getLastFetchTime();
+  const tripFeedTimeMs = deps.tripFeedTimeMs?.() ?? getLastTripUpdatesFetchTime();
+  return {
+    feedTimeMs,
+    feed: describeFeed(feedTimeMs, nowMs),
+    tripFeed: describeFeed(tripFeedTimeMs, nowMs),
+    ws: deps.ws?.() ?? defaultWs(),
   };
 }
 
 async function buildStatus(deps: StatusDeps) {
   const [db, redis] = await Promise.all([deps.dbHealth(), deps.redisHealth()]);
   const hasData = db.ok ? await deps.hasData().catch(() => false) : false;
+  const { feedTimeMs, feed, tripFeed, ws } = buildDiagnostics(deps, (deps.now ?? Date.now)());
   const weather = getCachedWeather();
   const traffic = getCachedTraffic();
   return {
-    gtfsLoaded: hasData,
-    vehicleCount: getCachedVehicles().length,
-    alertCount: getCachedAlerts().length,
-    weatherEnabled: !!weather.current,
-    trafficEnabled: traffic.enabled,
-    trafficIncidentCount: traffic.incidents.length,
-    lastRealtimeUpdate: getLastFetchTime(),
+    ...buildFeedFields(hasData, feedTimeMs, feed, tripFeed),
+    ...buildAuxiliaryFields(weather, traffic),
     uptime: process.uptime(),
     status: db.ok ? "ok" : "degraded",
     db,
     redis,
-    ws: {
-      available: isWebSocketAvailable(),
-      clientCount: getClientCount(),
-    },
+    latency: { db: db.latencyMs ?? null, redis: redis.latency ?? null },
+    ws,
+  };
+}
+
+function buildFeedFields(
+  hasData: boolean,
+  feedTimeMs: number,
+  feed: FeedDiagnostics,
+  tripFeed: FeedDiagnostics,
+) {
+  return {
+    gtfsLoaded: hasData,
+    vehicleCount: getCachedVehicles().length,
+    alertCount: getCachedAlerts().length,
+    lastRealtimeUpdate: feedTimeMs,
+    feedTime: feed.feedTime,
+    feedAgeMs: feed.feedAgeMs,
+    feedAgeSeconds: feed.feedAgeSeconds,
+    feedFresh: feed.fresh,
+    feeds: { vehicles: feed, tripUpdates: tripFeed },
+  };
+}
+
+function buildAuxiliaryFields(
+  weather: ReturnType<typeof getCachedWeather>,
+  traffic: ReturnType<typeof getCachedTraffic>,
+) {
+  return {
+    weatherEnabled: !!weather.current,
+    trafficEnabled: traffic.enabled,
+    trafficIncidentCount: traffic.incidents.length,
   };
 }
 
 export function registerStatusRoute(app: Express, deps: StatusDeps = defaultDeps()): void {
   app.get("/api/status", async (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
     const body = await buildStatus(deps);
     if (body.db.ok) return res.json(body);
     res.setHeader("Retry-After", "5");
