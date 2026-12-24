@@ -18,12 +18,15 @@ interface HudOverlaysProps {
   weatherLoading: boolean;
   showCameras: boolean;
   onToggleCameras: () => void;
+  showOverview: boolean;
+  onToggleOverview: () => void;
   location: { latitude: number; longitude: number } | null;
 }
 
 /** Desktop drawers and the responsive Layers popover. */
 export function HudOverlays(props: HudOverlaysProps) {
   const { state, weather, weatherLoading, showCameras, onToggleCameras } = props;
+  const { showOverview, onToggleOverview } = props;
   return (
     <>
       <AlertsDrawer
@@ -46,6 +49,8 @@ export function HudOverlays(props: HudOverlaysProps) {
           weatherLoading={weatherLoading}
           showCameras={showCameras}
           onToggleCameras={onToggleCameras}
+          showOverview={showOverview}
+          onToggleOverview={onToggleOverview}
           onClose={() => props.onClose("layers")}
         />
       ))}

@@ -12,6 +12,8 @@ export interface SnapshotState {
   updatedAt: number | undefined;
   /** Upstream feed time in ms (0 when unknown); never client receipt time. */
   feedTimeMs: number | undefined;
+  /** Static GTFS version advertised by the latest snapshot. */
+  staticVersion: string | undefined;
   /** live | stale | offline derived from upstream feed time. */
   freshness: FreshnessState | undefined;
   connected: boolean;
@@ -28,6 +30,7 @@ export function useVehicleSnapshots(source: VehicleSource): SnapshotState {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [updatedAt, setUpdatedAt] = useState<number | undefined>(undefined);
   const [feedTimeMs, setFeedTimeMs] = useState<number | undefined>(undefined);
+  const [staticVersion, setStaticVersion] = useState<string | undefined>(undefined);
   const [freshness, setFreshness] = useState<FreshnessState | undefined>(undefined);
   const [connected, setConnected] = useState(false);
   const [hasSnapshot, setHasSnapshot] = useState(false);
@@ -36,6 +39,7 @@ export function useVehicleSnapshots(source: VehicleSource): SnapshotState {
     const dedupe = createDedupeFilter();
     const unsubscribe = source.subscribe((snapshot) => {
       setFeedTimeMs((previous) => laterFeedTime(previous, snapshot.feedTime));
+      setStaticVersion(snapshot.staticVersion);
       const accepted = dedupe.accept(snapshot);
       if (!accepted) return;
       setVehicles(toLegacyVehicles(accepted));
@@ -51,5 +55,5 @@ export function useVehicleSnapshots(source: VehicleSource): SnapshotState {
     };
   }, [source]);
 
-  return { vehicles, updatedAt, feedTimeMs, freshness, connected, hasSnapshot };
+  return { vehicles, updatedAt, feedTimeMs, staticVersion, freshness, connected, hasSnapshot };
 }

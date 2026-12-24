@@ -2,10 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseCsv } from "../gtfs-csv";
 import { buildShapeBundle, buildTripBundle } from "./bundle";
-import type { ShapeBundleV2, TripBundleV2 } from "../../shared/contract";
+import type { ShapeBundleV2, StopBundleV2, TripBundleV2 } from "../../shared/contract";
 import { parseFeedVersion, parseShapeRows, parseTripRows } from "./rows";
 import { deriveStaticVersion } from "./version";
 import { parseServedStopIds } from "./stop-serving";
+import { buildStopBundle, parseStopRows } from "./stops";
 
 export interface StaticSnapshotInput {
   feedInfo: string;
@@ -13,12 +14,14 @@ export interface StaticSnapshotInput {
   trips: string;
   routes: string;
   stopTimes?: string;
+  stops?: string;
 }
 
 export interface StaticSnapshot {
   staticVersion: string;
   shapes: ShapeBundleV2;
   trips: TripBundleV2;
+  stops?: StopBundleV2;
   /** tripId -> stopIds served, from stop_times.txt when supplied. */
   servedStopIdsByTrip?: Record<string, string[]>;
 }
@@ -56,6 +59,15 @@ export function buildStaticSnapshot(input: StaticSnapshotInput): StaticSnapshot 
   };
   if (input.stopTimes !== undefined) {
     snapshot.servedStopIdsByTrip = parseServedStopIds(input.stopTimes);
+    if (input.stops !== undefined) {
+      snapshot.stops = buildStopBundle(
+        parseStopRows(input.stops),
+        tripRows,
+        snapshot.servedStopIdsByTrip,
+        staticVersion,
+        routeIds
+      );
+    }
   }
   return snapshot;
 }
@@ -69,11 +81,14 @@ export function loadStaticSnapshotFromDir(dir: string): StaticSnapshot | null {
   const stopTimes = fs.existsSync(stopTimesPath)
     ? fs.readFileSync(stopTimesPath, "utf-8")
     : undefined;
+  const stopsPath = path.join(dir, "stops.txt");
+  const stops = fs.existsSync(stopsPath) ? fs.readFileSync(stopsPath, "utf-8") : undefined;
   return buildStaticSnapshot({
     feedInfo: readOptional(dir, "feed_info.txt"),
     shapes,
     trips,
     routes: readOptional(dir, "routes.txt"),
     stopTimes,
+    stops,
   });
 }

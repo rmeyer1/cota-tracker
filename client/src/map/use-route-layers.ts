@@ -1,17 +1,25 @@
 import { useEffect } from "react";
 import type { MapLibreMap } from "maplibre-gl";
-import { setRouteShapes } from "./overlayLayers";
-import type { RouteShape } from "./types";
+import { setRouteLayers } from "./overlayLayers";
+import type { MapTheme, RouteShape, RouteStopPoint } from "./types";
+
+export interface RouteLayersInput {
+  selected: RouteShape[];
+  overview: RouteShape[];
+  stops: RouteStopPoint[];
+  stopColor?: string;
+  theme: MapTheme;
+}
 
 export function useRouteLayers(
   mapRef: { current: MapLibreMap | null },
   styleReadyRef: { current: boolean },
-  routeShapes: RouteShape[],
+  input: RouteLayersInput,
   styleVersion: number
 ): void {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReadyRef.current) return;
-    setRouteShapes(map, routeShapes);
-  }, [mapRef, styleReadyRef, routeShapes, styleVersion]);
+    setRouteLayers(map, input);
+  }, [mapRef, styleReadyRef, input, styleVersion]);
 }

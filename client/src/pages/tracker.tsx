@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useUserLocation } from "@/hooks/use-location";
 import { useTrackerData } from "@/hooks/useTrackerData";
+import { useStaticAssets } from "@/hooks/useStaticAssets";
 import { useSelectedRouteShape } from "@/hooks/useSelectedRouteShape";
 import { useVehiclePresentation } from "@/hooks/useVehiclePresentation";
 import { useViewportHeight } from "@/hooks/useViewportHeight";
@@ -13,14 +14,12 @@ export default function TrackerPage() {
   const { theme } = useTheme();
   const viewportHeight = useViewportHeight();
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
-  const [showCameras, setShowCameras] = useState(false);
+  const [filters, setFilters] = useState({ cameras: false, overview: false });
   const [mapControls, setMapControls] = useState<any>(null);
   const data = useTrackerData();
-  const shapes = useSelectedRouteShape(selectedRouteId, data.routes);
-  const presentation = useVehiclePresentation(
-    data.vehicles, data.routes, data.feedTimeMs, data.freshness
-  );
-
+  const assets = useStaticAssets(data.staticVersion);
+  const layers = useSelectedRouteShape(selectedRouteId, data.routes, assets, filters.overview);
+  const presentation = useVehiclePresentation(data.vehicles, data.routes, data.feedTimeMs, data.freshness);
   return (
     <div
       className="relative h-dvh w-dvh overflow-hidden"
@@ -29,14 +28,16 @@ export default function TrackerPage() {
     >
       <TrackerMapSection
         vehicles={data.vehicles}
-        routeShapes={shapes}
+        routeShapes={layers.shapes}
+        overviewShapes={layers.overview}
+        routeStops={layers.stops}
         userLocation={location}
         selectedRouteId={selectedRouteId}
         theme={theme}
         routeColorMap={presentation.routeColorMap}
         trafficIncidents={data.traffic.incidents}
         trafficCameras={data.traffic.cameras}
-        showCameras={showCameras}
+        showCameras={filters.cameras}
         isLoading={data.vehiclesLoading}
         vehicleCount={data.vehicles.length}
         onMapReady={setMapControls}
@@ -47,8 +48,10 @@ export default function TrackerPage() {
         vehicleCounts={presentation.vehicleCounts}
         vehicleTotal={data.vehicles.length}
         freshness={presentation.freshness}
-        showCameras={showCameras}
-        onToggleCameras={() => setShowCameras((v) => !v)}
+        showCameras={filters.cameras}
+        onToggleCameras={() => setFilters((f) => ({ ...f, cameras: !f.cameras }))}
+        showOverview={filters.overview}
+        onToggleOverview={() => setFilters((f) => ({ ...f, overview: !f.overview }))}
         onSelectRoute={setSelectedRouteId}
         onRecenter={() => mapControls?.recenter()}
         location={location}

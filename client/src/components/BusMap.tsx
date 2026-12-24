@@ -1,10 +1,10 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useCameraMarkers, useIncidentMarkers } from "@/map/use-traffic-markers";
 import { useMapLifecycle } from "@/map/use-map-lifecycle";
 import { useRouteLayers } from "@/map/use-route-layers";
 import { useUserMarker } from "@/map/use-user-marker";
 import { useVehicleMarkers } from "@/map/use-vehicle-markers";
-import type { BusMapProps } from "@/map/types";
+import type { BusMapProps, RouteShape, RouteStopPoint } from "@/map/types";
 
 export type {
   BusMapProps,
@@ -12,14 +12,20 @@ export type {
   MapTheme,
   MapVehicle,
   RouteShape,
+  RouteStopPoint,
   TrafficCamera,
   TrafficIncident,
   UserLocation,
 } from "@/map/types";
 
+const NO_SHAPES: RouteShape[] = [];
+const NO_STOPS: RouteStopPoint[] = [];
+
 export default function BusMap({
   vehicles,
   routeShapes,
+  overviewShapes = NO_SHAPES,
+  routeStops = NO_STOPS,
   userLocation,
   selectedRouteId,
   onVehicleClick,
@@ -37,15 +43,15 @@ export default function BusMap({
     userLocation,
     onMapReady,
   });
-
-  useRouteLayers(mapRef, styleReadyRef, routeShapes, styleVersion);
-  useVehicleMarkers(
-    mapRef,
-    vehicles,
-    selectedRouteId,
-    routeColorMap,
-    onVehicleClick
+  const selected = routeShapes.length ? routeShapes : NO_SHAPES;
+  const stopColor = selectedRouteId ? routeColorMap.get(selectedRouteId) : undefined;
+  const layersInput = useMemo(
+    () => ({ selected, overview: overviewShapes, stops: routeStops, stopColor, theme }),
+    [selected, overviewShapes, routeStops, stopColor, theme]
   );
+
+  useRouteLayers(mapRef, styleReadyRef, layersInput, styleVersion);
+  useVehicleMarkers(mapRef, vehicles, selectedRouteId, routeColorMap, onVehicleClick);
   useUserMarker(mapRef, userLocation);
   useIncidentMarkers(mapRef, trafficIncidents);
   useCameraMarkers(mapRef, trafficCameras, showCameras);
