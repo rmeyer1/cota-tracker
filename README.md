@@ -176,12 +176,48 @@ documented rather than silently changing health semantics; if Render restarts
 become undesirable, point `healthCheckPath` at a liveness-only endpoint or
 relax the policy.
 
+### E2E browser tests
+
+Playwright (Chromium) drives the built client against a local fixture server
+with no API keys or external network access. Specs live in `e2e/specs/` and run
+on two projects: `desktop` (1280×800) and `mobile` (iPhone 13 viewport, touch).
+
+```bash
+npx playwright install --with-deps chromium   # once per machine
+npm run test:e2e                              # VITE_E2E=1 vite build + playwright test
+npm run test:e2e:ui                           # interactive UI mode
+npx playwright test --project=desktop         # a single project
+npx playwright show-report                    # HTML report after a run
+```
+
+How it stays deterministic:
+
+- `e2e/support/server.mjs` serves `dist/public` with SPA fallback and fakes
+  `/api/*` and `/ws/vehicles` from the committed `client/src/fixtures/` data
+  (`e2e/support/mock-api.mjs`, `fixtures.mjs`). Start it manually with
+  `node e2e/support/server.mjs` (port `E2E_PORT`, default `4173`).
+- `e2e/support/test.ts` intercepts every browser request: local hosts pass
+  through, CARTO style requests are answered with the empty `e2e/support/style.json`,
+  and all other external requests are aborted.
+- Fixture-mode specs use `/?source=fixture&loop=1&speed=200` (recorded snapshots
+  played at 200× so vehicles move during the test). Live-mode specs use `/` and
+  the mock `/api/v2/vehicles` endpoint.
+- `VITE_E2E=1` exposes the MapLibre instance on `window.__cotaE2E` for e2e
+  helpers (`e2e/support/map.ts`); production builds never set it.
+- On failure Playwright writes trace, screenshot and error context under
+  `test-results/` plus an HTML report in `playwright-report/` (`trace: "retain-on-failure"`,
+  `screenshot: "only-on-failure"`).
+
 ### CI
 
-GitHub Actions workflow copy lives at `artifacts/verify-workflow.yml` (it runs
-`npm ci` + `npm run verify` on PRs and pushes to `master`). The original job
-token lacked workflow scope, so `.github/workflows/verify.yml` could not be
-written; copy the artifact file into `.github/workflows/verify.yml` once a
+`.github/workflows/verify.yml` (copy kept at `artifacts/verify-workflow.yml`)
+runs two jobs on PRs and pushes to `master`: `verify` (`npm ci` +
+`npm run verify`) and `e2e` (caches Playwright browsers, installs Chromium with
+`--with-deps`, runs `npm run test:e2e`, and uploads `test-results/` and
+`playwright-report/` when the job fails). Both jobs must pass; because Render
+and Vercel auto-deploy `master`, the PR checks are the deployment gate. The
+original job token lacked workflow scope, so `.github/workflows/verify.yml`
+could not be pushed; apply `artifacts/verify-workflow.yml` once a
 workflow-scoped token is available.
 
 ## Modular code guardrails

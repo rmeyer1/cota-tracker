@@ -31,6 +31,21 @@ function createLayer(
   });
 }
 
+/** Re-applies the latest snapshot and presentation after a style swap recreates the layer. */
+function primeLayer(layer: VehicleLayer, input: VehicleLayerInput): void {
+  if (input.snapshot) layer.updateSnapshot(input.snapshot);
+  layer.setShapes(input.shapes);
+  layer.setPresentation({
+    theme: input.theme,
+    routeColorMap: input.routeColorMap,
+    selectedRouteIds: input.selectedRouteIds,
+    selectedVehicleId: input.selectedVehicleId,
+  });
+  layer.setFollowVehicle(input.followVehicleId);
+  layer.setLiveMode(input.liveMode);
+  layer.setReducedMotion(Boolean(input.reducedMotion));
+}
+
 export function useVehicleMarkers(
   mapRef: { current: MapLibreMap | null },
   styleReadyRef: { current: boolean },
@@ -49,6 +64,7 @@ export function useVehicleMarkers(
     const map = mapRef.current;
     if (!map || !styleReadyRef.current) return;
     const layer = createLayer(map, initialRef.current, { click: clickRef, exit: exitRef });
+    primeLayer(layer, initialRef.current);
     layerRef.current = layer;
     return () => {
       layer.destroy();
