@@ -1,35 +1,17 @@
-import { drizzle } from "drizzle-orm/node-postgres";
 import { sql } from "drizzle-orm";
-import { Client } from "pg";
 import {
   routes, stops, trips, stopTimes, shapes, calendar,
   type Route, type Stop, type Trip, type StopTime, type Shape, type Calendar,
   type InsertRoute, type InsertStop, type InsertTrip, type InsertStopTime, type InsertShape, type InsertCalendar,
 } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
+import { createDb, loadDbConfig } from "./db";
 
-// Supabase Postgres connection — password is URL-encoded in env
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error("DATABASE_URL environment variable is required");
-}
+// Pooled, timeout-guarded client. Missing DATABASE_URL no longer crashes
+// startup: queries reject with DB_NOT_CONFIGURED and handlers answer 503.
+const { pool, db } = createDb(loadDbConfig());
 
-// Use pg driver (drizzle-orm/node-postgres)
-// Supabase requires SSL
-const rawConnectionString = connectionString.includes("?")
-  ? `${connectionString}&sslmode=no-verify`
-  : `${connectionString}?sslmode=no-verify`;
-
-const client = new Client({
-  connectionString: rawConnectionString
-});
-
-// Connect the client
-client.connect().catch(err => {
-  console.error("[DB] Connection failed:", err);
-});
-
-export const db = drizzle(client);
+export { db, pool };
 
 export interface IStorage {
   // Routes

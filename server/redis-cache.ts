@@ -295,16 +295,35 @@ export async function closeRedis(): Promise<void> {
 /**
  * Health check for Redis
  */
-export async function redisHealthCheck(): Promise<{ ok: boolean; latency?: number; error?: string }> {
+export async function redisHealthCheck(): Promise<{
+  ok: boolean;
+  configured: boolean;
+  latency?: number;
+  error?: string;
+}> {
+  if (!REDIS_URL) {
+    return { ok: false, configured: false, error: "REDIS_URL not configured" };
+  }
   if (!isRedisAvailable()) {
-    return { ok: false, error: "Redis not connected" };
+    return { ok: false, configured: true, error: "Redis not connected" };
   }
 
   try {
     const start = Date.now();
-    await redis!.ping();
-    return { ok: true, latency: Date.now() - start };
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      await Promise.race([
+        redis!.ping(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Redis ping timeout")), 1000);
+          timer.unref?.();
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+    return { ok: true, configured: true, latency: Date.now() - start };
   } catch (err) {
-    return { ok: false, error: String(err) };
+    return { ok: false, configured: true, error: String(err) };
   }
 }
