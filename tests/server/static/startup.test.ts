@@ -37,6 +37,7 @@ describe("startStaticSubsystem", () => {
     const subsystem = startStaticSubsystem({
       store,
       startLoop: false,
+      freshness: false,
       waitForInit: async () => undefined,
     });
     await new Promise((resolve) => setTimeout(resolve, 100));

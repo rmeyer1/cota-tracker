@@ -147,3 +147,80 @@ describe("/api/status diagnostics", () => {
     server.close();
   });
 });
+
+describe("/api/status static diagnostics", () => {
+  function staticApp(staticStatus: () => any) {
+    const app = express();
+    registerStatusRoute(app, {
+      dbHealth: async () => ({ ok: true, latencyMs: 4, postgis: "3.4.0" }),
+      redisHealth: async () => ({ ok: true, configured: true, latency: 2 }),
+      hasData: async () => true,
+      now: () => NOW_MS,
+      feedTimeMs: () => NOW_MS - 12_000,
+      tripFeedTimeMs: () => NOW_MS - 20_000,
+      staticStatus,
+    });
+    return app;
+  }
+
+  it("exposes static feed counts, expiry and shape-resolution rate", async () => {
+    const staticStatus = () => ({
+      loaded: true,
+      staticVersion: "2026-JAN-05-BB_20251230",
+      tripCount: 5345,
+      shapeCount: 134,
+      routeCount: 42,
+      feedStartDate: "20260105",
+      feedEndDate: "20260503",
+      feedExpired: true,
+      shapeResolution: {
+        staticVersion: "2026-JAN-05-BB_20251230",
+        trips: 5345,
+        shapes: 134,
+        routes: 42,
+        vehicles: 172,
+        withTripId: 172,
+        tripMatched: 0,
+        shapeResolved: 0,
+        resolutionRate: 0,
+        unresolvedTripIds: ["1070019", "1070020"],
+      },
+    });
+    const { server, url } = await listen(staticApp(staticStatus));
+    const body = await (await fetch(`${url}/api/status`)).json();
+    expect(body.static).toEqual(staticStatus());
+    expect(body.static.feedExpired).toBe(true);
+    expect(body.static.shapeResolution.resolutionRate).toBe(0);
+    server.close();
+  });
+
+  it("does not attach static diagnostics to the v1 status contract changes", async () => {
+    const { server, url } = await listen(staticApp(() => ({
+      loaded: false,
+      staticVersion: null,
+      tripCount: 0,
+      shapeCount: 0,
+      routeCount: 0,
+      feedStartDate: null,
+      feedEndDate: null,
+      feedExpired: false,
+      shapeResolution: {
+        staticVersion: null,
+        trips: 0,
+        shapes: 0,
+        routes: 0,
+        vehicles: 0,
+        withTripId: 0,
+        tripMatched: 0,
+        shapeResolved: 0,
+        resolutionRate: null,
+        unresolvedTripIds: [],
+      },
+    })));
+    const body = await (await fetch(`${url}/api/status`)).json();
+    expect(body.static.loaded).toBe(false);
+    expect(body.static.shapeResolution.resolutionRate).toBeNull();
+    expect(body.feedTime).toBe(Math.floor((NOW_MS - 12_000) / 1000));
+    server.close();
+  });
+});

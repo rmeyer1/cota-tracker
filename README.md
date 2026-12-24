@@ -30,7 +30,10 @@ Expected startup log lines include `[Redis] REDIS_URL not set, running without
 Redis cache`, `[WS] WebSocket server initialized on /ws/vehicles` and
 `[Static] Serving static version <version>`; missing `DATABASE_URL` logs
 `[Init] Failed to initialize GTFS: DbUnavailableError: DATABASE_URL is not configured`
-and polling still starts.
+and polling still starts. On boot the static subsystem also probes the upstream
+GTFS zip and refreshes local files when the feed is expired or the probe changed,
+logging `[Static] Downloading upstream GTFS feed` and
+`[Static] Loaded static version <version>` before re-importing Postgres.
 
 ## Environment variables
 
@@ -75,6 +78,7 @@ Fields:
 - `feedTime`, `feedAgeMs`, `feedAgeSeconds`, `feedFresh`: top-level copies of the vehicle feed diagnostics.
 - `lastRealtimeUpdate`: the vehicle feed time in ms (legacy field retained).
 - `ws`: `{ available, clientCount, v2Available, v2ClientCount, totalClientCount }` for `/ws/vehicles` and `/ws/v2/vehicles`.
+- `static`: `{ loaded, staticVersion, tripCount, shapeCount, routeCount, feedStartDate, feedEndDate, feedExpired, shapeResolution }` for the served static bundles. `shapeResolution` is `{ staticVersion, trips, shapes, routes, vehicles, withTripId, tripMatched, shapeResolved, resolutionRate, unresolvedTripIds }`; `resolutionRate` is `shapeResolved / withTripId` rounded to 3 decimals (`null` when no vehicle has a trip id) and `unresolvedTripIds` lists up to 5 sample ids, so a stale or mismatched static feed is visible as a low rate instead of silent `shapeId: null`s.
 - `gtfsLoaded`, `vehicleCount`, `alertCount`, `weatherEnabled`, `trafficEnabled`, `trafficIncidentCount`, `uptime`.
 
 Example response with no `DATABASE_URL` and no `REDIS_URL` (measured locally with
@@ -215,3 +219,9 @@ workflow-scoped token is available.
 - The committed `gtfs-data/` static feed (including the 19 MB `stop_times.txt`
   and `google.log`) is intentionally retained for local-first boot; see
   `docs/gtfs-data.md` for the removal plan.
+- The committed `gtfs-data/` snapshot is the **January 2026** COTA feed
+  (`2026-JAN-05-BB_20251230`, service ended 2026-05-03), while the live GTFS-RT
+  feed uses current trip ids. The boot freshness check and refresh loop replace
+  it from the upstream zip (currently `2026-SEP-07-BB_20260924`); until the
+  upstream probe/download succeeds, trip→shape resolution stays `0` and
+  `static.feedExpired` / `static.shapeResolution` in `/api/status` report why.
