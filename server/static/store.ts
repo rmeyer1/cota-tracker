@@ -1,0 +1,38 @@
+import type { ShapeBundleV2, TripBundleV2 } from "./contract";
+
+export interface StaticBundleSet {
+  staticVersion: string;
+  shapes: ShapeBundleV2;
+  trips: TripBundleV2;
+}
+
+export interface StaticBundleStore {
+  current(): StaticBundleSet | null;
+  byVersion(version: string): StaticBundleSet | null;
+  versions(): string[];
+  set(bundle: StaticBundleSet): void;
+}
+
+/** Holds the current and prior static bundles in memory, keyed by staticVersion. */
+export function createStaticBundleStore(): StaticBundleStore {
+  const versions = new Map<string, StaticBundleSet>();
+  let currentVersion: string | null = null;
+
+  return {
+    current() {
+      return currentVersion ? versions.get(currentVersion) ?? null : null;
+    },
+    byVersion(version: string) {
+      return versions.get(version) ?? null;
+    },
+    versions() {
+      return [...versions.keys()];
+    },
+    set(bundle: StaticBundleSet) {
+      versions.set(bundle.staticVersion, bundle);
+      currentVersion = bundle.staticVersion;
+    },
+  };
+}
+
+export const staticBundles = createStaticBundleStore();
