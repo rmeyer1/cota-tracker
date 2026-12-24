@@ -1,10 +1,13 @@
 import express, { type Express } from "express";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 
-// CJS build: __dirname is available natively. ESM dev: use import.meta.url.
-// esbuild outputs CJS so we always use __dirname.
-const currentDir = __dirname;
+// esbuild's CJS bundle defines __dirname; ESM dev (tsx) only has import.meta.url.
+const currentDir =
+  typeof __dirname !== "undefined"
+    ? __dirname
+    : path.dirname(fileURLToPath(import.meta.url));
 
 export function serveStatic(app: Express) {
   const distPath = path.resolve(currentDir, "..", "dist", "public");
