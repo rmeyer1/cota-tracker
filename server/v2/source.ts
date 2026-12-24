@@ -9,7 +9,7 @@ import {
   getLastTripUpdatesFetchTime,
   getRawTripUpdates,
   getRawVehicles,
-} from "../gtfs-realtime";
+} from "../cache/liveState";
 import type { RawTripUpdate, RawVehiclePosition } from "../gtfs-realtime-types";
 import { staticBundles, type StaticBundleStore } from "../static/store";
 import { buildStopEtas, buildStopServingIndex } from "./eta";

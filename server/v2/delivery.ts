@@ -1,23 +1,21 @@
-import type { Express, Request, Response } from "express";
-import { etaResponseV2Schema, tripUpdatesFeedV2Schema, vehiclesSnapshotV2Schema } from "../../shared/contract";
+import type { Express } from "express";
+import {
+  etaResponseV2Schema,
+  tripUpdatesFeedV2Schema,
+  vehiclesSnapshotV2Schema,
+} from "../../shared/contract";
+import { sendCachedJson, SNAPSHOT_CACHE_CONTROL } from "../http-cache";
+import { queryText } from "../delivery/query";
 import { createV2Source, type V2Source, type V2SourceDeps } from "./source";
 
 export interface V2DeliveryDeps extends V2SourceDeps {
   source?: V2Source;
 }
 
-function queryText(req: Request, key: string): string | null {
-  const raw = req.query[key];
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
-
-function sendJson(res: Response, body: unknown): void {
-  // v2 payloads are tiny and public; let edge caches revalidate every 15s.
-  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=15, stale-while-revalidate=30");
-  res.json(body);
+function filterTag(routeId: string | null, tripId: string | null): string {
+  if (routeId) return `-r${encodeURIComponent(routeId)}`;
+  if (tripId) return `-t${encodeURIComponent(tripId)}`;
+  return "";
 }
 
 /** Registers additive v2 realtime endpoints; v1 routes stay untouched. */
@@ -27,20 +25,22 @@ export function registerRealtimeV2Routes(
 ): void {
   const source = deps.source ?? createV2Source(deps);
 
-  app.get("/api/v2/vehicles", (_req, res) => {
+  app.get("/api/v2/vehicles", (req, res) => {
     const snapshot = vehiclesSnapshotV2Schema.parse(source.snapshot());
-    res.setHeader("ETag", `W/"${snapshot.staticVersion}-${snapshot.feedTime}"`);
-    sendJson(res, snapshot);
+    sendCachedJson(req, res, snapshot, {
+      etag: `W/"${snapshot.staticVersion}-${snapshot.feedTime}"`,
+      cacheControl: SNAPSHOT_CACHE_CONTROL,
+    });
   });
 
   app.get("/api/v2/trip-updates", (req, res) => {
-    const result = source.tripUpdates({
-      routeId: queryText(req, "routeId"),
-      tripId: queryText(req, "tripId"),
+    const routeId = queryText(req, "routeId");
+    const tripId = queryText(req, "tripId");
+    const feed = tripUpdatesFeedV2Schema.parse(source.tripUpdates({ routeId, tripId }));
+    sendCachedJson(req, res, feed, {
+      etag: `W/"delays-${feed.staticVersion}-${feed.feedTime}${filterTag(routeId, tripId)}"`,
+      cacheControl: SNAPSHOT_CACHE_CONTROL,
     });
-    const feed = tripUpdatesFeedV2Schema.parse(result);
-    res.setHeader("ETag", `W/"delays-${feed.staticVersion}-${feed.feedTime}"`);
-    sendJson(res, feed);
   });
 
   app.get("/api/v2/eta", (req, res) => {
@@ -50,7 +50,9 @@ export function registerRealtimeV2Routes(
       return;
     }
     const body = etaResponseV2Schema.parse(source.stopEtas(stopId));
-    sendJson(res, body);
+    sendCachedJson(req, res, body, {
+      etag: `W/"eta-${body.staticVersion}-${body.feedTime}-${encodeURIComponent(stopId)}"`,
+      cacheControl: SNAPSHOT_CACHE_CONTROL,
+    });
   });
 }
-

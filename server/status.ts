@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { storage, pool } from "./storage";
-import { getCachedVehicles, getCachedAlerts, getLastFetchTime } from "./gtfs-realtime";
+import { getCachedVehicles, getCachedAlerts, getLastFetchTime } from "./cache/liveState";
 import { getCachedWeather } from "./weather";
 import { getCachedTraffic } from "./traffic";
 import { getRedisProbe } from "./redis-cache";

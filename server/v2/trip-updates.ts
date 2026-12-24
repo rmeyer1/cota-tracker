@@ -5,6 +5,7 @@ import {
   type TripUpdateV2,
 } from "../../shared/contract";
 import type { RawStopTimeUpdate, RawTripUpdate } from "../gtfs-realtime-types";
+import { MAX_ROUTE_STOP_UPDATES } from "../limits";
 
 export interface TripUpdatesBuildOptions {
   feedTimeMs: number;
@@ -30,15 +31,22 @@ function toStopTimeUpdate(raw: RawStopTimeUpdate) {
 function toTripUpdate(
   raw: RawTripUpdate,
   tripIndex: TripMapV2 | null,
+  stopLimit: number | null,
 ): TripUpdateV2 | null {
   const tripId = raw.tripId;
   if (!tripId) return null;
   const routeId = raw.routeId ?? tripIndex?.[tripId]?.routeId ?? null;
   if (!routeId) return null;
+  const stopTimeUpdates = raw.stopTimeUpdates.map(toStopTimeUpdate);
   return {
     tripId,
     routeId,
-    stopTimeUpdates: raw.stopTimeUpdates.map(toStopTimeUpdate),
+    stopTimeUpdates:
+      stopLimit === null
+        ? stopTimeUpdates
+        : [...stopTimeUpdates]
+            .sort((a, b) => (a.stopSequence ?? 0) - (b.stopSequence ?? 0))
+            .slice(0, stopLimit),
   };
 }
 
@@ -54,8 +62,9 @@ export function buildTripUpdatesFeed(
   options: TripUpdatesBuildOptions,
 ): TripUpdatesFeedV2 {
   const trips: TripUpdateV2[] = [];
+  const stopLimit = options.routeId && !options.tripId ? MAX_ROUTE_STOP_UPDATES : null;
   for (const raw of rawUpdates) {
-    const trip = toTripUpdate(raw, options.tripIndex);
+    const trip = toTripUpdate(raw, options.tripIndex, stopLimit);
     if (!trip) continue;
     if (!matchesFilter(trip, options.routeId, options.tripId)) continue;
     trips.push(trip);
