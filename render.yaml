@@ -16,8 +16,7 @@ services:
         value: production
       - key: PORT
         value: 10000
-      - key: DATABASE_URL
-        sync: false  # Set in Render dashboard
+      # No database env var: static GTFS is served from the in-memory bundle.
       - key: REDIS_URL
         sync: false  # Set in Render dashboard
       - key: GTFS_DATA_DIR
@@ -27,7 +26,8 @@ services:
       mountPath: /data
       sizeGB: 1
 
-  # Redis - persistent cache
+  # Redis - persistent cache. The Render Postgres instance is no longer used and
+  # can be decommissioned after this blueprint change is deployed.
   - type: redis
     name: cota-tracker-redis
     plan: starter  # $5/month - 512MB Redis

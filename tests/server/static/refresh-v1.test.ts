@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import express from "express";
 import type { Server } from "node:http";
 import { registerStaticRoutes } from "../../../server/delivery/staticRoutes";
@@ -29,18 +29,13 @@ async function serve(store: ReturnType<typeof createStaticBundleStore>) {
 }
 
 describe("reloadStaticFromUpstream", () => {
-  it("swaps the v1 bundle even when the DB import fails", async () => {
+  it("downloads and swaps the v1 bundle on a changed upstream feed", async () => {
     const store = createStaticBundleStore();
     store.set(snapshot("v1", "001", "OLD"));
     const next = snapshot("v2", "030", "HILLIARD-OSU");
-    const logs: string[] = [];
     const deps: ReloadDeps = {
       download: async () => {},
       loadSnapshot: () => next,
-      reimport: async () => {
-        throw new Error("DB down");
-      },
-      log: (message) => logs.push(message),
     };
     const refresher = createStaticRefresher({
       store,
@@ -50,8 +45,6 @@ describe("reloadStaticFromUpstream", () => {
     refresher.seed({ etag: '"old"', lastModified: null });
     const result = await refresher.check();
     expect(result).toEqual({ refreshed: true, reason: "changed", staticVersion: "v2" });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(logs.some((line) => line.includes("re-import failed"))).toBe(true);
 
     const { server, url } = await serve(store);
     const body = await (await fetch(`${url}/api/routes`)).json();
@@ -61,13 +54,10 @@ describe("reloadStaticFromUpstream", () => {
   });
 
   it("returns null when no snapshot can be built", async () => {
-    const reimport = vi.fn(async () => {});
     const reloaded = await reloadStaticFromUpstream("/unused", {
       download: async () => {},
       loadSnapshot: () => null,
-      reimport,
     });
     expect(reloaded).toBeNull();
-    expect(reimport).not.toHaveBeenCalled();
   });
 });

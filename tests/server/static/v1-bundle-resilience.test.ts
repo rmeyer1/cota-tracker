@@ -1,48 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import express from "express";
 import path from "node:path";
 import type { Server } from "node:http";
-
-const mockState = vi.hoisted(() => ({ calls: [] as string[], mode: "stale" as "stale" | "reject" }));
-
-vi.mock("../../../server/storage", () => {
-  const staleRoutes = Array.from({ length: 42 }, (_, i) => ({
-    routeId: String(i + 1).padStart(3, "0"),
-    routeShortName: String(i + 1),
-    routeLongName: "JAN-05",
-    routeColor: "000000",
-    routeTextColor: "FFFFFF",
-    routeType: 3,
-  }));
-  const call = (name: string, stale: () => unknown) => async () => {
-    mockState.calls.push(name);
-    if (mockState.mode === "reject") throw new Error(`Postgres unavailable: ${name}`);
-    return stale();
-  };
-  return {
-    storage: {
-      getAllRoutes: call("getAllRoutes", () => staleRoutes),
-      getRoute: call("getRoute", () => staleRoutes[0]),
-      getAllStops: call("getAllStops", () => []),
-      getStop: call("getStop", () => undefined),
-      getStopsNearby: call("getStopsNearby", () => []),
-      getTripsByRoute: call("getTripsByRoute", () => []),
-      getShape: call("getShape", () => []),
-      hasData: call("hasData", () => true),
-    },
-    pool: {
-      query: call("query", () => ({ rows: [] })),
-      end: async () => {},
-    },
-  };
-});
-
 import { registerStaticRoutes } from "../../../server/delivery/staticRoutes";
 import { registerEtaRoutes } from "../../../server/delivery/etaRoutes";
 import { STATIC_UNAVAILABLE_BODY } from "../../../server/delivery/staticAvailability";
 import { loadStaticSnapshotFromDir } from "../../../server/static/snapshot";
 import { createStaticBundleStore } from "../../../server/static/store";
-import { storage } from "../../../server/storage";
 
 const currentDir = path.resolve(import.meta.dirname, "..", "..", "..", "tests", "fixtures", "gtfs-current");
 const snapshot = loadStaticSnapshotFromDir(currentDir)!;
@@ -66,17 +30,8 @@ function assertBundleRoutes(body: any): void {
   expect(body.routes.find((r: any) => r.routeId === "030").routeLongName).toBe("HILLIARD-OSU");
 }
 
-afterEach(() => {
-  mockState.calls.length = 0;
-  mockState.mode = "stale";
-});
-
-describe("v1 static routes with stale JAN-05 Postgres data", () => {
-  it("serves SEP-07 routes, shapes, stops and ETA from the bundle", async () => {
-    mockState.mode = "stale";
-    expect((await storage.getAllRoutes()) as unknown[]).toHaveLength(42);
-    mockState.calls.length = 0;
-
+describe("v1 static delivery with no database configured", () => {
+  it("serves routes, shapes, stops and ETA from the bundle", async () => {
     const { server, url } = await serve(true);
     const routesBody = await (await fetch(`${url}/api/routes`)).json();
     assertBundleRoutes(routesBody);
@@ -93,32 +48,6 @@ describe("v1 static routes with stale JAN-05 Postgres data", () => {
 
     const eta = await fetch(`${url}/api/eta?lat=39.960323&lon=-82.999338&stopId=STAHIGW`);
     expect(eta.status).toBe(200);
-    expect(mockState.calls).toEqual([]);
-    server.close();
-  });
-});
-
-describe("v1 static endpoints with Postgres failing", () => {
-  it("answers 200 from the bundle and never touches storage", async () => {
-    mockState.mode = "reject";
-    await expect(storage.getAllRoutes()).rejects.toThrow("Postgres unavailable");
-    mockState.calls.length = 0;
-
-    const { server, url } = await serve(true);
-    const paths = [
-      "/api/routes",
-      "/api/routes/030",
-      "/api/stops",
-      "/api/stops/HANMAIN",
-      "/api/stops/nearby?lat=39.9612&lon=-82.9988",
-      "/api/eta?lat=39.960323&lon=-82.999338&stopId=STAHIGW",
-      "/api/eta?lat=39.960323&lon=-82.999338",
-    ];
-    for (const route of paths) {
-      const response = await fetch(`${url}${route}`);
-      expect(response.status, route).toBe(200);
-    }
-    expect(mockState.calls).toEqual([]);
     server.close();
   });
 
@@ -129,7 +58,6 @@ describe("v1 static endpoints with Postgres failing", () => {
       expect(response.status, route).toBe(503);
       expect(await response.json(), route).toEqual(STATIC_UNAVAILABLE_BODY);
     }
-    expect(mockState.calls).toEqual([]);
     server.close();
   });
 });

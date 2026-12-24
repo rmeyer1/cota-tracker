@@ -121,7 +121,7 @@ describe("v1 eta resolved from the static bundle", () => {
 });
 
 describe("v1 static routes before the bundle loads", () => {
-  it("returns a fast structured 503 instead of falling back to Postgres", async () => {
+  it("returns a fast structured 503 instead of serving stale data", async () => {
     const { server, url } = await serve(false);
     const paths = [
       "/api/routes",

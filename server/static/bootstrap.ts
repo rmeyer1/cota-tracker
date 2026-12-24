@@ -1,14 +1,7 @@
-import { storage } from "../storage";
-import { importGtfsDirIntoStorage } from "../gtfs-db-import";
 import { downloadGtfsZip } from "../gtfs-loader";
 import { resolveGtfsDir } from "./paths";
 import { loadStaticSnapshotFromDir, type StaticSnapshot } from "./snapshot";
 import { staticBundles, type StaticBundleStore } from "./store";
-import {
-  readStoredStaticVersion,
-  writeStoredStaticVersion,
-  type StoredStaticVersion,
-} from "../gtfs-version";
 import { createProbeMarkerStore, type ProbeMarkerStore } from "./marker";
 import { probeUpstreamGtfs, type UpstreamProbe } from "./upstream";
 import { evaluateFreshness } from "./freshness";
@@ -16,10 +9,6 @@ import { evaluateFreshness } from "./freshness";
 export interface StaticBootstrapDeps {
   store: StaticBundleStore;
   loadLocal: () => StaticSnapshot | null;
-  readStoredVersion: () => Promise<StoredStaticVersion>;
-  writeStoredVersion: (version: string) => Promise<void>;
-  hasData: () => Promise<boolean>;
-  reimport: () => Promise<void>;
   waitForInit?: () => Promise<unknown>;
   log?: (message: string) => void;
   /** Freshness hooks; omitted in unit tests to serve local files as-is. */
@@ -31,7 +20,7 @@ export interface StaticBootstrapDeps {
 
 export interface BootstrapResult {
   staticVersion: string | null;
-  reloadedDb: boolean;
+  refreshed: boolean;
 }
 
 export function createBootstrapDeps(
@@ -41,10 +30,6 @@ export function createBootstrapDeps(
   const deps: StaticBootstrapDeps = {
     store,
     loadLocal: () => loadStaticSnapshotFromDir(resolveGtfsDir()),
-    readStoredVersion: () => readStoredStaticVersion(),
-    writeStoredVersion: (version) => writeStoredStaticVersion(version),
-    hasData: () => storage.hasData(),
-    reimport: () => importGtfsDirIntoStorage(resolveGtfsDir()),
     log: (message) => console.log(message),
   };
   if (!upstream) return deps;
@@ -55,46 +40,6 @@ export function createBootstrapDeps(
     download: () => downloadGtfsZip(resolveGtfsDir()),
     now: () => Date.now(),
   };
-}
-
-async function hasDbData(deps: StaticBootstrapDeps): Promise<boolean> {
-  try {
-    return await deps.hasData();
-  } catch {
-    // DB unreachable or not configured: bundles still serve from local files.
-    return false;
-  }
-}
-
-async function shouldReimport(
-  deps: StaticBootstrapDeps,
-  stored: StoredStaticVersion,
-  localVersion: string,
-  refreshed: boolean,
-): Promise<boolean> {
-  if (!stored.configured) return false;
-  if (!refreshed && stored.version === localVersion) return false;
-  return hasDbData(deps);
-}
-
-async function reimportAndMark(
-  deps: StaticBootstrapDeps,
-  storedVersion: string | null,
-  localVersion: string,
-  refreshed: boolean,
-): Promise<boolean> {
-  try {
-    const reason = refreshed
-      ? "refreshed from upstream"
-      : `DB version ${storedVersion ?? "none"} != ${localVersion}`;
-    deps.log?.(`[Static] ${reason}; re-importing GTFS`);
-    await deps.reimport();
-    await deps.writeStoredVersion(localVersion);
-    return true;
-  } catch (err) {
-    deps.log?.(`[Static] Re-import skipped: ${(err as Error).message}`);
-    return false;
-  }
 }
 
 async function probeUpstream(
@@ -184,23 +129,22 @@ async function initialLoad(deps: StaticBootstrapDeps): Promise<StaticSnapshot | 
 }
 
 /**
- * Loads bundles from local GTFS files, refreshes stale local files from the
- * upstream zip, and re-imports Postgres when the feed's staticVersion differs
- * from the marker stored in the DB or local files were refreshed.
+ * Loads bundles from local GTFS files and refreshes stale local files from the
+ * upstream zip. All static reads are served from these in-memory bundles; no
+ * database import or version marker is involved.
  */
 export async function bootstrapStaticBundles(
   deps: StaticBootstrapDeps = createBootstrapDeps(),
 ): Promise<BootstrapResult> {
   try {
-    // Wait for the startup GTFS load so bundles pick up freshly downloaded files.
     await deps.waitForInit?.();
   } catch {
-    // Startup GTFS load failed; still serve local bundles and compare markers.
+    // Startup polling failed to start; local bundles can still be served.
   }
   const loaded = await initialLoad(deps);
   if (!loaded) {
     deps.log?.("[Static] No local GTFS shapes/trips files found");
-    return { staticVersion: null, reloadedDb: false };
+    return { staticVersion: null, refreshed: false };
   }
   deps.store.set(loaded);
   deps.log?.(`[Static] Serving static version ${loaded.staticVersion}`);
@@ -209,11 +153,5 @@ export async function bootstrapStaticBundles(
     deps.store.set(local);
     deps.log?.(`[Static] Serving static version ${local.staticVersion}`);
   }
-
-  const stored = await deps.readStoredVersion();
-  if (!(await shouldReimport(deps, stored, local.staticVersion, refreshed))) {
-    return { staticVersion: local.staticVersion, reloadedDb: false };
-  }
-  const reloadedDb = await reimportAndMark(deps, stored.version, local.staticVersion, refreshed);
-  return { staticVersion: local.staticVersion, reloadedDb };
+  return { staticVersion: local.staticVersion, refreshed };
 }

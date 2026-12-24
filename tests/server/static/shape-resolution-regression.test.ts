@@ -155,23 +155,14 @@ describe("static freshness detection", () => {
 });
 
 describe("bootstrap self-heals a stale local static feed", () => {
-  it("downloads the current feed, publishes its trip map and re-imports Postgres", async () => {
+  it("downloads the current feed and publishes its trip map", async () => {
     let local = staleSnapshot;
     const store = createStaticBundleStore();
     const markers = memoryMarkers();
-    const reimport = vi.fn(async () => {});
-    const writeStoredVersion = vi.fn(async () => {});
     const upstream = { etag: '"dec-2026"', lastModified: "Tue, 08 Dec 2026 20:32:33 GMT" };
     const result = await bootstrapStaticBundles({
       store,
       loadLocal: () => local,
-      readStoredVersion: async () => ({
-        configured: true,
-        version: "2026-JAN-05-BB_20251230",
-      }),
-      writeStoredVersion,
-      hasData: async () => true,
-      reimport,
       probe: async () => upstream,
       markers,
       download: async () => {
@@ -181,9 +172,7 @@ describe("bootstrap self-heals a stale local static feed", () => {
     });
 
     expect(store.current()?.staticVersion).toBe(CURRENT_VERSION);
-    expect(result).toEqual({ staticVersion: CURRENT_VERSION, reloadedDb: true });
-    expect(reimport).toHaveBeenCalledTimes(1);
-    expect(writeStoredVersion).toHaveBeenCalledWith(CURRENT_VERSION);
+    expect(result).toEqual({ staticVersion: CURRENT_VERSION, refreshed: true });
     expect(markers.write).toHaveBeenCalledWith(upstream);
     const snapshot = buildVehiclesSnapshot(capturedVehicles, {
       feedTimeMs: 1798105099000,
@@ -199,23 +188,17 @@ describe("bootstrap self-heals a stale local static feed", () => {
     const upstream = { etag: '"dec-2026"', lastModified: null };
     await markers.write(upstream);
     const download = vi.fn(async () => {});
-    const reimport = vi.fn(async () => {});
     const store = createStaticBundleStore();
     const result = await bootstrapStaticBundles({
       store,
       loadLocal: () => currentSnapshot,
-      readStoredVersion: async () => ({ configured: true, version: CURRENT_VERSION }),
-      writeStoredVersion: vi.fn(async () => {}),
-      hasData: async () => true,
-      reimport,
       probe: async () => upstream,
       markers,
       download,
       now: () => NOW_DURING_CURRENT_FEED,
     });
     expect(download).not.toHaveBeenCalled();
-    expect(reimport).not.toHaveBeenCalled();
-    expect(result).toEqual({ staticVersion: CURRENT_VERSION, reloadedDb: false });
+    expect(result).toEqual({ staticVersion: CURRENT_VERSION, refreshed: false });
   });
 
   it("keeps serving local files and logs when the upstream download fails", async () => {
@@ -224,10 +207,6 @@ describe("bootstrap self-heals a stale local static feed", () => {
     const result = await bootstrapStaticBundles({
       store,
       loadLocal: () => staleSnapshot,
-      readStoredVersion: async () => ({ configured: true, version: "2026-JAN-05-BB_20251230" }),
-      writeStoredVersion: vi.fn(async () => {}),
-      hasData: async () => true,
-      reimport: vi.fn(async () => {}),
       probe: async () => ({ etag: '"dec-2026"', lastModified: null }),
       markers: memoryMarkers(),
       download: async () => {

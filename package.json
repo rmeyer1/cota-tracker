@@ -15,8 +15,7 @@
     "check:boundaries": "node script/check-boundaries.mjs",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run check:size && npm run check:boundaries",
     "test:e2e": "VITE_E2E=1 vite build && playwright test",
-    "test:e2e:ui": "playwright test --ui",
-    "db:push": "drizzle-kit push"
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
@@ -34,16 +33,12 @@
     "compression": "^1.8.2",
     "cors": "^2.8.6",
     "dotenv": "^17.4.0",
-    "drizzle-kit": "^0.31.10",
-    "drizzle-orm": "^0.39.3",
-    "drizzle-zod": "^0.7.0",
     "esbuild": "^0.24.2",
     "express": "^5.0.1",
     "ioredis": "^5.10.1",
     "lucide-react": "^0.453.0",
     "maplibre-gl": "^6.23.1",
     "nanoid": "^3.3.11",
-    "pg": "^8.20.0",
     "postcss": "^8.4.47",
     "protobufjs": "^8.0.0",
     "react": "^18.3.1",
@@ -65,7 +60,6 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "20.19.27",
-    "@types/pg": "^8.20.0",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",
     "@types/ws": "^8.18.1",
@@ -74,11 +68,6 @@
     "globals": "^16.5.0",
     "typescript-eslint": "^8.77.0",
     "vitest": "^3.2.7"
-  },
-  "overrides": {
-    "drizzle-kit": {
-      "@esbuild-kit/esm-loader": "npm:tsx@^4.20.4"
-    }
   },
   "optionalDependencies": {
     "bufferutil": "^4.0.8"

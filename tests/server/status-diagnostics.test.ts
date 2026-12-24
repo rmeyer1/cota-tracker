@@ -76,11 +76,44 @@ const NO_WS = {
   totalClientCount: 0,
 };
 
+function loadedStaticStatus() {
+  return {
+    loaded: true,
+    staticVersion: "2026-SEP-07-BB_20260924",
+    tripCount: 0,
+    shapeCount: 0,
+    routeCount: 0,
+    routesCatalogCount: 43,
+    stopCount: 2977,
+    feedStartDate: null,
+    feedEndDate: null,
+    feedExpired: false,
+    shapeResolution: {
+      staticVersion: "2026-SEP-07-BB_20260924",
+      trips: 0,
+      shapes: 0,
+      routes: 0,
+      vehicles: 0,
+      withTripId: 0,
+      tripMatched: 0,
+      shapeResolved: 0,
+      resolutionRate: null,
+      unresolvedTripIds: [],
+    },
+    parity: {
+      ok: true,
+      catalogRoutes: 43,
+      tripRoutes: 0,
+      vehicleRoutes: 0,
+      missingFromCatalog: [],
+    },
+  };
+}
+
 function healthyApp() {
   const feedTimeMs = NOW_MS - 12_000;
   const app = express();
   registerStatusRoute(app, {
-    dbHealth: async () => ({ ok: true, latencyMs: 4, postgis: "3.4.0" }),
     redisHealth: async () => ({ ok: true, configured: true, latency: 2 }),
     now: () => NOW_MS,
     feedTimeMs: () => feedTimeMs,
@@ -92,12 +125,13 @@ function healthyApp() {
       v2ClientCount: 2,
       totalClientCount: 3,
     }),
+    staticStatus: loadedStaticStatus,
   });
   return { app, feedTimeMs };
 }
 
 describe("/api/status diagnostics", () => {
-  it("exposes feed age, feedTime, WS counts and DB/Redis latency", async () => {
+  it("exposes feed age, feedTime, WS counts and Redis latency", async () => {
     const { app, feedTimeMs } = healthyApp();
     const { server, url } = await listen(app);
     const response = await fetch(`${url}/api/status`);
@@ -119,14 +153,14 @@ describe("/api/status diagnostics", () => {
       v2ClientCount: 2,
       totalClientCount: 3,
     });
-    expect(body.latency).toEqual({ db: 4, redis: 2 });
+    expect(body).not.toHaveProperty("db");
+    expect(body.latency).toEqual({ redis: 2 });
     server.close();
   });
 
   it("keeps the 503 Retry-After contract while still reporting diagnostics", async () => {
     const app = express();
     registerStatusRoute(app, {
-      dbHealth: async () => ({ ok: false, latencyMs: 1500, code: "DB_CONNECTION_ERROR" }),
       redisHealth: async () => ({ ok: false, configured: false, error: "REDIS_URL not configured" }),
       now: () => NOW_MS,
       feedTimeMs: () => 0,
@@ -141,7 +175,7 @@ describe("/api/status diagnostics", () => {
     expect(response.headers.get("retry-after")).toBe("5");
     expect(body.status).toBe("degraded");
     expect(body.feedAgeMs).toBeNull();
-    expect(body.latency).toEqual({ db: null, redis: null });
+    expect(body.latency).toEqual({ redis: null });
     server.close();
   });
 });
@@ -150,8 +184,7 @@ describe("/api/status static diagnostics", () => {
   function staticApp(staticStatus: () => any) {
     const app = express();
     registerStatusRoute(app, {
-      dbHealth: async () => ({ ok: true, latencyMs: 4, postgis: "3.4.0" }),
-      redisHealth: async () => ({ ok: true, configured: true, latency: 2 }),
+        redisHealth: async () => ({ ok: true, configured: true, latency: 2 }),
       now: () => NOW_MS,
       feedTimeMs: () => NOW_MS - 12_000,
       tripFeedTimeMs: () => NOW_MS - 20_000,
