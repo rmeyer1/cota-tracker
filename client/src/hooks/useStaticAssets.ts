@@ -1,14 +1,20 @@
 import { useEffect, useState } from "react";
-import type { ShapeBundleV2, StopBundleV2 } from "@shared/contract";
+import type { ShapeBundleV2, StopBundleV2, TripBundleV2 } from "@shared/contract";
 import { loadStaticAsset } from "@/transport/staticAssets";
 
 export interface StaticAssetsState {
   shapes: ShapeBundleV2 | null;
   stops: StopBundleV2 | null;
+  trips: TripBundleV2 | null;
   staticVersion: string | null;
 }
 
-const EMPTY: StaticAssetsState = { shapes: null, stops: null, staticVersion: null };
+const EMPTY: StaticAssetsState = {
+  shapes: null,
+  stops: null,
+  trips: null,
+  staticVersion: null,
+};
 
 function requestVersion(staticVersion: string | null | undefined): string | null {
   if (!staticVersion || staticVersion === "live-v1") return null;
@@ -16,7 +22,7 @@ function requestVersion(staticVersion: string | null | undefined): string | null
 }
 
 /**
- * Loads the versioned shape and stop bundles for the current staticVersion.
+ * Loads the versioned shape, stop and trip bundles for the current staticVersion.
  * Bundles are requested once per version; later route switches reuse cache.
  */
 export function useStaticAssets(staticVersion: string | null | undefined): StaticAssetsState {
@@ -28,10 +34,11 @@ export function useStaticAssets(staticVersion: string | null | undefined): Stati
     Promise.all([
       loadStaticAsset<ShapeBundleV2>("shapes", version, { offlineFallback: true }),
       loadStaticAsset<StopBundleV2>("stops", version, { offlineFallback: true }),
+      loadStaticAsset<TripBundleV2>("trips", version, { offlineFallback: true }),
     ])
-      .then(([shapes, stops]) => {
+      .then(([shapes, stops, trips]) => {
         if (cancelled) return;
-        setState({ shapes, stops, staticVersion: shapes.staticVersion });
+        setState({ shapes, stops, trips, staticVersion: shapes.staticVersion });
       })
       .catch(() => {
         if (!cancelled) setState(EMPTY);
