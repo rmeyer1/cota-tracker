@@ -1,5 +1,10 @@
 import { GTFS_URL } from "./paths";
-import type { UpstreamProbe } from "./refresh";
+
+export interface UpstreamProbe {
+  etag: string | null;
+  lastModified: string | null;
+  notModified?: boolean;
+}
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 

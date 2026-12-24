@@ -3,7 +3,7 @@ import path from "node:path";
 import { parseCsv } from "../gtfs-csv";
 import { buildShapeBundle, buildTripBundle } from "./bundle";
 import type { ShapeBundleV2, StopBundleV2, TripBundleV2 } from "../../shared/contract";
-import { parseFeedVersion, parseShapeRows, parseTripRows } from "./rows";
+import { parseFeedDates, parseFeedVersion, parseShapeRows, parseTripRows, type StaticFeedDates } from "./rows";
 import { deriveStaticVersion } from "./version";
 import { parseServedStopIds } from "./stop-serving";
 import { buildStopBundle, parseStopRows } from "./stops";
@@ -24,6 +24,8 @@ export interface StaticSnapshot {
   stops?: StopBundleV2;
   /** tripId -> stopIds served, from stop_times.txt when supplied. */
   servedStopIdsByTrip?: Record<string, string[]>;
+  /** feed_info.txt service window, used to detect an expired local feed. */
+  feedDates?: StaticFeedDates;
 }
 
 function readOptional(dir: string, file: string): string {
@@ -56,6 +58,7 @@ export function buildStaticSnapshot(input: StaticSnapshotInput): StaticSnapshot 
     staticVersion,
     shapes: buildShapeBundle(shapeRows, tripRows, staticVersion, routeIds),
     trips: buildTripBundle(tripRows, staticVersion),
+    feedDates: parseFeedDates(input.feedInfo),
   };
   if (input.stopTimes !== undefined) {
     snapshot.servedStopIdsByTrip = parseServedStopIds(input.stopTimes);

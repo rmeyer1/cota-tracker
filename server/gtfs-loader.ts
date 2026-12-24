@@ -3,8 +3,9 @@ import * as path from "node:path";
 import AdmZip from "adm-zip";
 import { importGtfsDirIntoStorage } from "./gtfs-db-import";
 import { writeStoredStaticVersion } from "./gtfs-version";
-import { loadStaticSnapshotFromDir } from "./static/snapshot";
+import { loadStaticSnapshotFromDir, type StaticSnapshot } from "./static/snapshot";
 import { GTFS_URL, resolveGtfsDir } from "./static/paths";
+import { writeProbeMarker } from "./static/marker";
 
 export { GTFS_URL, resolveGtfsDir };
 
@@ -25,12 +26,17 @@ export async function downloadGtfsZip(
   console.log(`[GTFS] Downloaded ${(buffer.length / 1024 / 1024).toFixed(1)} MB`);
   new AdmZip(zipPath).extractAllTo(dataDir, true);
   console.log("[GTFS] Extracted zip");
+  await writeProbeMarker(
+    { etag: response.headers.get("etag"), lastModified: response.headers.get("last-modified") },
+    dataDir,
+  );
 }
 
-export async function downloadAndLoadGtfs(): Promise<void> {
+export async function downloadAndLoadGtfs(): Promise<StaticSnapshot | null> {
   const dataDir = resolveGtfsDir();
   await downloadGtfsZip(dataDir);
   await importGtfsDirIntoStorage(dataDir);
   const snapshot = loadStaticSnapshotFromDir(dataDir);
   if (snapshot) await writeStoredStaticVersion(snapshot.staticVersion);
+  return snapshot;
 }

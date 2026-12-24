@@ -187,3 +187,54 @@ describe("probeUpstreamGtfs", () => {
     ).rejects.toThrow(/GTFS probe failed: 500/);
   });
 });
+
+describe("createStaticRefresher stale feed handling", () => {
+  function datedSnapshot(version: string, feedEndDate: string) {
+    return buildStaticSnapshot({
+      feedInfo: `feed_version,feed_start_date,feed_end_date\n${version},20260101,${feedEndDate}\n`,
+      shapes: "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\ns1,40.0,-83.0,1\n",
+      trips: "route_id,service_id,trip_id,direction_id,shape_id\n001,S,T1,0,s1\n",
+      routes: "route_id,route_short_name\n001,1\n",
+    });
+  }
+
+  it("reloads when the loaded feed's service window has expired even if headers match", async () => {
+    const store = createStaticBundleStore();
+    store.set(datedSnapshot("v1", "20260131"));
+    const reload = vi.fn(async () => datedSnapshot("v2", "20261231"));
+    const probe = vi.fn(async () => ({ etag: '"same"', lastModified: null }));
+    const refresher = createStaticRefresher({
+      store,
+      probe,
+      reload,
+      now: () => Date.UTC(2026, 11, 24),
+    });
+
+    expect(await refresher.check()).toEqual({
+      refreshed: true,
+      reason: "changed",
+      staticVersion: "v2",
+    });
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(store.current()?.staticVersion).toBe("v2");
+  });
+
+  it("records the new upstream marker even when the reloaded version is unchanged", async () => {
+    const store = createStaticBundleStore();
+    store.set(datedSnapshot("v1", "20261231"));
+    const persisted: Array<string | null> = [];
+    const refresher = createStaticRefresher({
+      store,
+      probe: async () => ({ etag: '"new"', lastModified: null }),
+      reload: async () => datedSnapshot("v1", "20261231"),
+      persistMarker: async (probe) => {
+        persisted.push(probe.etag);
+      },
+      now: () => Date.UTC(2026, 11, 24),
+    });
+    refresher.seed({ etag: '"old"', lastModified: null });
+    const result = await refresher.check();
+    expect(result).toEqual({ refreshed: false, reason: "same-version", staticVersion: "v1" });
+    expect(persisted).toEqual(['"new"']);
+  });
+});

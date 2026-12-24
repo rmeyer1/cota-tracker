@@ -1,4 +1,5 @@
 import type { ShapeBundleV2, StopBundleV2, TripBundleV2 } from "../../shared/contract";
+import type { StaticFeedDates } from "./rows";
 
 export interface StaticBundleSet {
   staticVersion: string;
@@ -7,6 +8,7 @@ export interface StaticBundleSet {
   stops?: StopBundleV2;
   /** Optional tripId -> served stopIds map from stop_times.txt. */
   servedStopIdsByTrip?: Record<string, string[]>;
+  feedDates?: StaticFeedDates;
 }
 
 export interface StaticBundleStore {

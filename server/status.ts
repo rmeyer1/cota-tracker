@@ -13,6 +13,7 @@ import { getClientCount, isWebSocketAvailable } from "./websocket";
 import { getV2ClientCount, isV2WebSocketAvailable } from "./v2/ws";
 import { dbHealthCheck, redisHealthCheck, type DbHealth, type RedisHealth } from "./health";
 import { describeFeed, describeWs, type FeedDiagnostics, type WsDiagnostics } from "./status-diagnostics";
+import { currentStaticStatus, type StaticStatusDiagnostics } from "./static/diagnostics";
 
 export interface StatusDeps {
   dbHealth: () => Promise<DbHealth>;
@@ -22,6 +23,7 @@ export interface StatusDeps {
   feedTimeMs?: () => number;
   tripFeedTimeMs?: () => number;
   ws?: () => WsDiagnostics;
+  staticStatus?: () => StaticStatusDiagnostics;
 }
 
 export interface FeedSummary {
@@ -69,12 +71,14 @@ function buildDiagnostics(deps: StatusDeps, nowMs: number) {
 async function buildStatus(deps: StatusDeps) {
   const [db, redis] = await Promise.all([deps.dbHealth(), deps.redisHealth()]);
   const hasData = db.ok ? await deps.hasData().catch(() => false) : false;
-  const { feedTimeMs, feed, tripFeed, ws } = buildDiagnostics(deps, (deps.now ?? Date.now)());
+  const nowMs = (deps.now ?? Date.now)();
+  const { feedTimeMs, feed, tripFeed, ws } = buildDiagnostics(deps, nowMs);
   const weather = getCachedWeather();
   const traffic = getCachedTraffic();
   return {
     ...buildFeedFields(hasData, feedTimeMs, feed, tripFeed),
     ...buildAuxiliaryFields(weather, traffic),
+    static: (deps.staticStatus ?? (() => currentStaticStatus(nowMs)))(),
     uptime: process.uptime(),
     status: db.ok ? "ok" : "degraded",
     db,

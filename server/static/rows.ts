@@ -72,8 +72,22 @@ export function parseTripRows(csv: string): TripRow[] {
   return rows;
 }
 
+export interface StaticFeedDates {
+  feedStartDate: string | null;
+  feedEndDate: string | null;
+}
+
 export function parseFeedVersion(csv: string): string | null {
   const rows = parseCsv(csv);
   if (rows.length === 0) return null;
   return parseOptionalText(rows[0].feed_version);
+}
+
+export function parseFeedDates(csv: string): StaticFeedDates {
+  const rows = parseCsv(csv);
+  if (rows.length === 0) return { feedStartDate: null, feedEndDate: null };
+  return {
+    feedStartDate: parseOptionalText(rows[0].feed_start_date),
+    feedEndDate: parseOptionalText(rows[0].feed_end_date),
+  };
 }
