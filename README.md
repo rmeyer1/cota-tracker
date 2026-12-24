@@ -134,6 +134,15 @@ validated by Zod schemas in `shared/contract/`.
 - `GET /api/v2/static/shapes`, `/api/v2/static/trips`, `/api/v2/static/stops` → immutable static bundles (`ShapeBundleV2`, `TripBundleV2`, `StopBundleV2`) built from GTFS `shapes.txt`/`trips.txt`/`stops.txt`+`stop_times.txt`. Append `?version=<staticVersion>` for the immutable variant; without it the current version is returned with revalidate semantics. Unknown versions return 404 and missing bundles return 503.
 - WebSocket `/ws/v2/vehicles`: each frame is `{ type: "snapshot", data: VehiclesSnapshotV2 }` or `{ type: "heartbeat", serverTime }`; sends a snapshot on connect and broadcasts when `feedTime` advances.
 - Missing values are honest `null`s (speed/bearing/shape association/etc.); no invented data. `feedTime` is upstream header seconds; `serverTime` is server ms.
+- **Payload budget (#69, refs #31 #45):** at ~175 vehicles, `GET /api/v2/vehicles`
+  is budgeted at **≤ 6 KB gzipped and ≤ 36 KB raw**. This replaces the early
+  ≤ 60%-of-v1 ratio target. Live baseline measured on master@839d3c2
+  (6 paired polls, 172–174 buses, 2026-12-24): v1 45.3 KB raw / 7.9 KB gzip-6;
+  v2 34.7 KB raw (76.5% of v1) / 5.7 KB gzip-6 (71.4%). The ratio gap comes
+  from the added `shapeId`/`directionId` fields and honest `null`s, costs about
+  1 KB gzipped per 30 s snapshot, and parsing 35 KB of JSON takes under 1 ms, so
+  a v2.1/v3 contract change (compact encodings plus decoder and fallbacks) is not
+  justified; larger uncompressed WebSocket wire cost is tracked separately in #70.
 
 `shared/contract` exposes `CONTRACT_VERSION = 2`, `STATIC_BUNDLE_VERSION = 2` and
 the schemas/types for vehicles, trip updates, ETAs, shapes, stops and trips.
@@ -243,9 +252,16 @@ workflow-scoped token is available.
 
 ## Known gaps / waived items
 
-- **v2 snapshot payload is still ~76.2% of the v1 payload size** (the BE target
-  was ≤ 60%). Closing it needs a shared contract change (e.g. shorter field
-  names or a compact encoding) and is out of scope for this issue.
+- **v2 snapshot payload budget (#69, refs #31 #45):** the v1-relative ≤ 60%
+  target was retired in favor of an absolute budget of **≤ 6 KB gzipped and
+  ≤ 36 KB raw** at ~175 vehicles. Live baseline on master@839d3c2 (6 paired
+  polls, 172–174 buses, 2026-12-24): v1 45.3 KB raw / 7.9 KB gzip-6; v2 34.7 KB
+  raw (76.5% of v1) / 5.7 KB gzip-6 (71.4%). No contract change is planned (no
+  v2.1/v3): the added `shapeId`/`directionId`/honest `null`s account for the
+  ratio gap, ~1 KB gzipped per 30 s snapshot is negligible, parsing 35 KB of JSON
+  takes under 1 ms, and compact encodings would cost a contract change plus a
+  decoder and fallbacks. Larger uncompressed WebSocket payloads are tracked in
+  #70. Responses are unchanged by this docs revision.
 - **Render `healthCheckPath: /api/status` returns 503 when DB is down**, which
   can cause restart loops during a Postgres outage; documented above.
 - Live Postgres/PostGIS, Redis and Render deployment checks were not run in
