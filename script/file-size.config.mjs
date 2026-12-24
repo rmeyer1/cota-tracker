@@ -8,8 +8,6 @@ export default {
   hardCap: 300,
   warnThreshold: 200,
   allowlist: {
-    // 457 raw lines / 379 counted. Owning issue: BE-5 #45 (split GTFS-RT proto and decoders).
-    "server/gtfs-realtime.ts": { maxLines: 379, issue: "#45" },
     // 349 raw lines / 272 counted. Owning issue: BE-5 #45 (split routes into delivery modules).
     "server/routes.ts": { maxLines: 272, issue: "#45" },
     // 310 raw lines / 213 counted. Owning issue: BE-5 #45 (server modularization).
