@@ -60,18 +60,58 @@ export function collectRouteShapes(
 }
 
 /** Flattens all routes (except the selected one) into overview line features. */
+function excludedSet(exclude: readonly string[] | string | null): Set<string> {
+  if (!exclude) return new Set();
+  return new Set(Array.isArray(exclude) ? exclude : [exclude as string]);
+}
+
 export function collectOverviewShapes(
   bundle: ShapeBundleV2 | null,
   routeColors: ReadonlyMap<string, string>,
   fallbackColor: string,
-  excludeRouteId: string | null = null
+  excludeRouteIds: readonly string[] | string | null = null
+): RouteGeometry[] {
+  if (!bundle) return [];
+  const excluded = excludedSet(excludeRouteIds);
+  const out: RouteGeometry[] = [];
+  for (const routeId of Object.keys(bundle.routeShapes).sort()) {
+    if (excluded.has(routeId)) continue;
+    const color = routeColors.get(routeId) ?? fallbackColor;
+    out.push(...collectRouteShapes(bundle, routeId, color, routeId));
+  }
+  return out;
+}
+
+/** Collects shapes for several filtered routes, preserving selection order. */
+export function collectRoutesShapes(
+  bundle: ShapeBundleV2 | null,
+  routeIds: readonly string[],
+  routeColors: ReadonlyMap<string, string>,
+  fallbackColor: string
 ): RouteGeometry[] {
   if (!bundle) return [];
   const out: RouteGeometry[] = [];
-  for (const routeId of Object.keys(bundle.routeShapes).sort()) {
-    if (routeId === excludeRouteId) continue;
+  for (const routeId of routeIds) {
     const color = routeColors.get(routeId) ?? fallbackColor;
     out.push(...collectRouteShapes(bundle, routeId, color, routeId));
+  }
+  return out;
+}
+
+/** Collects stop points for several filtered routes, de-duplicated by stopId. */
+export function collectRoutesStops(
+  stopBundle: StopBundleV2 | null,
+  routeIds: readonly string[]
+): RouteStopPoint[] {
+  if (!stopBundle) return [];
+  const seen = new Set<string>();
+  const out: RouteStopPoint[] = [];
+  for (const routeId of routeIds) {
+    for (const stop of collectRouteStops(stopBundle, routeId)) {
+      if (seen.has(stop.stopId)) continue;
+      seen.add(stop.stopId);
+      out.push(stop);
+    }
   }
   return out;
 }

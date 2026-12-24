@@ -6,8 +6,8 @@ interface RouteGroupProps {
   title: string;
   routes: HudRoute[];
   vehicleCounts: Record<string, number>;
-  selectedRouteId: string | null;
-  onSelectRoute: (routeId: string | null) => void;
+  selectedRouteIds: string[];
+  onToggleRoute: (routeId: string) => void;
   dim?: boolean;
 }
 
@@ -15,8 +15,8 @@ export function RouteGroup({
   title,
   routes,
   vehicleCounts,
-  selectedRouteId,
-  onSelectRoute,
+  selectedRouteIds,
+  onToggleRoute,
   dim = false,
 }: RouteGroupProps) {
   return (
@@ -30,8 +30,8 @@ export function RouteGroup({
             key={route.routeId}
             route={route}
             count={vehicleCounts[route.routeId] ?? 0}
-            selected={selectedRouteId === route.routeId}
-            onSelectRoute={onSelectRoute}
+            selected={selectedRouteIds.includes(route.routeId)}
+            onToggleRoute={onToggleRoute}
             dim={dim}
           />
         ))}
@@ -44,19 +44,19 @@ function RouteButton({
   route,
   count,
   selected,
-  onSelectRoute,
+  onToggleRoute,
   dim,
 }: {
   route: HudRoute;
   count: number;
   selected: boolean;
-  onSelectRoute: (routeId: string | null) => void;
+  onToggleRoute: (routeId: string) => void;
   dim: boolean;
 }) {
   return (
     <button
       type="button"
-      onClick={() => onSelectRoute(selected ? null : route.routeId)}
+      onClick={() => onToggleRoute(route.routeId)}
       className={`hud-focus rounded-[var(--r-badge)] ${dim ? "opacity-60" : ""}`}
       aria-pressed={selected}
       title={`${route.routeLongName} (${count} buses)`}

@@ -1,3 +1,4 @@
+import type { ShapeBundleV2, VehiclesSnapshotV2 } from "@shared/contract";
 import type { MapTheme } from "@/config/mapStyles";
 
 export type { MapTheme };
@@ -11,19 +12,7 @@ export interface MapControls {
   zoomIn: () => void;
   zoomOut: () => void;
   recenter: () => void;
-}
-
-export interface MapVehicle {
-  vehicleId: string;
-  tripId: string;
-  routeId: string;
-  latitude: number;
-  longitude: number;
-  bearing: number;
-  speed: number;
-  timestamp: number;
-  label: string;
-  currentStatus: string;
+  focus: (lat: number, lon: number, zoom?: number) => void;
 }
 
 export interface RouteShape {
@@ -70,13 +59,19 @@ export interface TrafficCamera {
 }
 
 export interface BusMapProps {
-  vehicles: MapVehicle[];
+  snapshot: VehiclesSnapshotV2 | null;
+  shapesBundle: ShapeBundleV2 | null;
   routeShapes: RouteShape[];
   overviewShapes?: RouteShape[];
   routeStops?: RouteStopPoint[];
   userLocation: UserLocation | null;
-  selectedRouteId: string | null;
-  onVehicleClick?: (vehicle: MapVehicle) => void;
+  selectedRouteIds: string[];
+  selectedVehicleId: string | null;
+  followVehicleId: string | null;
+  liveMode: boolean;
+  onVehicleClick?: (vehicleId: string) => void;
+  onFollowExit?: () => void;
+  onStopClick?: (stop: { stopId: string; stopName: string }) => void;
   theme: MapTheme;
   routeColorMap: Map<string, string>;
   onMapReady?: (controls: MapControls) => void;

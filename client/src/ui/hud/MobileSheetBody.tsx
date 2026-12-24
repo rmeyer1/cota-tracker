@@ -8,10 +8,11 @@ interface MobileSheetBodyProps {
   activeTab: MobileTab;
   onTabChange: (tab: MobileTab) => void;
   routes: HudRoute[];
-  selectedRouteId: string | null;
+  selectedRouteIds: string[];
   vehicleCounts: Record<string, number>;
   alerts: HudAlert[];
-  onSelectRoute: (routeId: string | null) => void;
+  onToggleRoute: (routeId: string) => void;
+  onClearRoutes: () => void;
   onDismissAlert: (id: string) => void;
   location: { latitude: number; longitude: number } | null;
 }
@@ -21,10 +22,11 @@ export function MobileSheetBody({
   activeTab,
   onTabChange,
   routes,
-  selectedRouteId,
+  selectedRouteIds,
   vehicleCounts,
   alerts,
-  onSelectRoute,
+  onToggleRoute,
+  onClearRoutes,
   onDismissAlert,
   location,
 }: MobileSheetBodyProps) {
@@ -36,9 +38,10 @@ export function MobileSheetBody({
         {activeTab === "routes" && (
           <RouteSearchList
             routes={routes}
-            selectedRouteId={selectedRouteId}
+            selectedRouteIds={selectedRouteIds}
             vehicleCounts={vehicleCounts}
-            onSelectRoute={onSelectRoute}
+            onToggleRoute={onToggleRoute}
+            onClearRoutes={onClearRoutes}
           />
         )}
         {activeTab === "alerts" && (

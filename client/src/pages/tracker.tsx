@@ -1,25 +1,63 @@
-import { useState } from "react";
-import { useUserLocation } from "@/hooks/use-location";
+import { useMemo, useRef, useState } from "react";
 import { useTrackerData } from "@/hooks/useTrackerData";
 import { useStaticAssets } from "@/hooks/useStaticAssets";
 import { useSelectedRouteShape } from "@/hooks/useSelectedRouteShape";
 import { useVehiclePresentation } from "@/hooks/useVehiclePresentation";
 import { useViewportHeight } from "@/hooks/useViewportHeight";
-import { TrackerMapSection } from "@/components/tracker/TrackerMapSection";
-import { HudShell } from "@/ui/hud/HudShell";
+import { useTrackerDerived } from "@/hooks/useTrackerDerived";
+import { useTrackerController } from "@/hooks/useTrackerController";
+import { useSearchBox, useSearchHotkey } from "@/hooks/useSearchBox";
+import { useUserLocation } from "@/hooks/use-location";
 import { useTheme } from "@/hooks/use-theme";
+import { TrackerMapSection } from "@/components/tracker/TrackerMapSection";
+import { TrackerDetailDock } from "@/components/tracker/TrackerDetailDock";
+import { HudShell } from "@/ui/hud/HudShell";
+import { DesktopSearch, MobileSearch } from "@/ui/hud/GlobalSearch";
+import type { SearchSelection } from "@/ui/hud/SearchResults";
+import type { MapControls } from "@/map/types";
+
+const STOP_ZOOM = 16;
+const PLACE_ZOOM = 14.5;
 
 export default function TrackerPage() {
   const { location } = useUserLocation();
   const { theme } = useTheme();
   const viewportHeight = useViewportHeight();
-  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [filters, setFilters] = useState({ cameras: false, overview: false });
-  const [mapControls, setMapControls] = useState<any>(null);
+  const [mapControls, setMapControls] = useState<MapControls | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const data = useTrackerData();
   const assets = useStaticAssets(data.staticVersion);
-  const layers = useSelectedRouteShape(selectedRouteId, data.routes, assets, filters.overview);
+  const controller = useTrackerController();
+  const layers = useSelectedRouteShape(controller.selectedRouteIds, data.routes, assets, filters.overview);
   const presentation = useVehiclePresentation(data.vehicles, data.routes, data.feedTimeMs, data.freshness);
+  const derived = useTrackerDerived(data.snapshot, controller.selectedVehicleId, data.routes, assets);
+  const search = useSearchBox(data.routes, derived.stopSources);
+  useSearchHotkey(searchInputRef);
+  const nowMs = useMemo(() => Date.now(), [data.snapshot]);
+
+  const handlePick = (selection: SearchSelection) => {
+    if (selection.kind === "route") {
+      controller.toggleRoute(selection.routeId);
+      return;
+    }
+    if (!mapControls) return;
+    if (selection.kind === "stop") {
+      controller.selectStop({ stopId: selection.stopId, stopName: selection.stopName });
+      mapControls.focus(selection.lat, selection.lon, STOP_ZOOM);
+      return;
+    }
+    mapControls.focus(selection.lat, selection.lon, PLACE_ZOOM);
+  };
+
+  const searchProps = {
+    query: search.query,
+    groups: search.groups,
+    inputRef: searchInputRef,
+    onQueryChange: search.setQuery,
+    onPick: handlePick,
+  };
+
   return (
     <div
       className="relative h-dvh w-dvh overflow-hidden"
@@ -27,32 +65,63 @@ export default function TrackerPage() {
       style={{ background: "var(--hud-map-bg)" }}
     >
       <TrackerMapSection
-        vehicles={data.vehicles}
+        snapshot={data.snapshot}
+        shapesBundle={assets.shapes}
         routeShapes={layers.shapes}
         overviewShapes={layers.overview}
         routeStops={layers.stops}
         userLocation={location}
-        selectedRouteId={selectedRouteId}
+        selectedRouteIds={controller.selectedRouteIds}
+        selectedVehicleId={controller.selectedVehicleId}
+        followVehicleId={controller.followVehicleId}
+        liveMode={controller.liveMode}
         theme={theme}
         routeColorMap={presentation.routeColorMap}
         trafficIncidents={data.traffic.incidents}
         trafficCameras={data.traffic.cameras}
         showCameras={filters.cameras}
         isLoading={data.vehiclesLoading}
-        vehicleCount={data.vehicles.length}
-        onMapReady={setMapControls}
+        onVehicleClick={controller.selectVehicle}
+        onFollowExit={controller.stopFollowing}
+        onStopClick={controller.selectStop}
+        onMapReady={(controls) => {
+          setMapControls(controls);
+          controller.setMapControls(controls);
+        }}
+      />
+      <DesktopSearch {...searchProps} />
+      <MobileSearch {...searchProps} />
+      <TrackerDetailDock
+        detail={derived.selectedDetail}
+        following={Boolean(controller.followVehicleId)}
+        selectedStop={controller.selectedStop}
+        routes={data.routes}
+        stopBundle={assets.stops}
+        tripMap={assets.trips?.trips ?? null}
+        nowMs={nowMs}
+        onFollow={() => {
+          if (controller.selectedVehicleId) controller.followVehicle(controller.selectedVehicleId);
+        }}
+        onWholeLine={() => {
+          if (derived.selectedDetail) controller.showWholeLine(derived.selectedDetail.routeId);
+        }}
+        onCloseVehicle={controller.closeVehicle}
+        onCloseStop={controller.closeStop}
       />
       <HudShell
         routes={data.routes}
-        selectedRouteId={selectedRouteId}
-        vehicleCounts={presentation.vehicleCounts}
-        vehicleTotal={data.vehicles.length}
+        selectedRouteIds={controller.selectedRouteIds}
+        vehicleCounts={derived.vehicleCounts}
+        vehicleTotal={derived.vehicleTotal}
         freshness={presentation.freshness}
         showCameras={filters.cameras}
         onToggleCameras={() => setFilters((f) => ({ ...f, cameras: !f.cameras }))}
         showOverview={filters.overview}
         onToggleOverview={() => setFilters((f) => ({ ...f, overview: !f.overview }))}
-        onSelectRoute={setSelectedRouteId}
+        liveMode={controller.liveMode}
+        onToggleLiveMode={controller.toggleLiveMode}
+        onToggleRoute={controller.toggleRoute}
+        onClearRoutes={controller.clearRoutes}
         onRecenter={() => mapControls?.recenter()}
         location={location}
         viewportHeight={viewportHeight}

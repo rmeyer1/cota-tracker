@@ -1,29 +1,8 @@
 import { createElement } from "./dom";
-import type { MapVehicle, TrafficCamera, TrafficCameraView, TrafficIncident } from "./types";
+import type { TrafficCamera, TrafficCameraView, TrafficIncident } from "./types";
 
 function createPopupRoot(extraClass = ""): HTMLDivElement {
   return createElement("div", `map-popup${extraClass ? ` ${extraClass}` : ""}`);
-}
-
-export function buildVehiclePopupElement(vehicle: MapVehicle): HTMLDivElement {
-  const root = createPopupRoot();
-  root.appendChild(createElement("div", "map-popup-title", `Route ${vehicle.routeId}`));
-  root.appendChild(
-    createElement("div", "map-popup-muted", `Vehicle ${vehicle.label || vehicle.vehicleId}`)
-  );
-  root.appendChild(
-    createElement(
-      "div",
-      "map-popup-row",
-      `Status: ${vehicle.currentStatus.replace(/_/g, " ")}`
-    )
-  );
-  if (vehicle.speed > 0) {
-    root.appendChild(
-      createElement("div", "map-popup-row", `Speed: ${Math.round(vehicle.speed * 2.237)} mph`)
-    );
-  }
-  return root;
 }
 
 export function buildIncidentPopupElement(incident: TrafficIncident): HTMLDivElement {

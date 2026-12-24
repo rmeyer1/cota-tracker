@@ -7,11 +7,12 @@ import { AlertList } from "./AlertList";
 
 interface DesktopPanelProps {
   routes: HudRoute[];
-  selectedRouteId: string | null;
+  selectedRouteIds: string[];
   vehicleCounts: Record<string, number>;
   vehicleTotal: number;
   alerts: HudAlert[];
-  onSelectRoute: (routeId: string | null) => void;
+  onToggleRoute: (routeId: string) => void;
+  onClearRoutes: () => void;
   onDismissAlert: (id: string) => void;
 }
 
@@ -42,9 +43,10 @@ export function DesktopPanel(props: DesktopPanelProps) {
       {tab === "routes" ? (
         <RouteSearchList
           routes={props.routes}
-          selectedRouteId={props.selectedRouteId}
+          selectedRouteIds={props.selectedRouteIds}
           vehicleCounts={props.vehicleCounts}
-          onSelectRoute={props.onSelectRoute}
+          onToggleRoute={props.onToggleRoute}
+          onClearRoutes={props.onClearRoutes}
         />
       ) : (
         <PanelAlerts

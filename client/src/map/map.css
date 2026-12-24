@@ -32,17 +32,6 @@
   line-height: 0;
 }
 
-/* Bus marker pin — SVG miniature bus */
-.bus-marker-pin {
-  cursor: pointer;
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-
-.bus-marker-pin:hover {
-  transform: scale(1.18) translateY(-3px);
-  filter: brightness(1.1);
-}
-
 /* Traffic incident markers */
 .traffic-incident-marker {
   cursor: pointer;

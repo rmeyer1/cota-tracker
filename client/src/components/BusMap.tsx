@@ -10,7 +10,6 @@ export type {
   BusMapProps,
   MapControls,
   MapTheme,
-  MapVehicle,
   RouteShape,
   RouteStopPoint,
   TrafficCamera,
@@ -22,13 +21,19 @@ const NO_SHAPES: RouteShape[] = [];
 const NO_STOPS: RouteStopPoint[] = [];
 
 export default function BusMap({
-  vehicles,
+  snapshot,
+  shapesBundle,
   routeShapes,
   overviewShapes = NO_SHAPES,
   routeStops = NO_STOPS,
   userLocation,
-  selectedRouteId,
+  selectedRouteIds,
+  selectedVehicleId,
+  followVehicleId,
+  liveMode,
   onVehicleClick,
+  onFollowExit,
+  onStopClick,
   theme,
   routeColorMap,
   onMapReady,
@@ -44,14 +49,25 @@ export default function BusMap({
     onMapReady,
   });
   const selected = routeShapes.length ? routeShapes : NO_SHAPES;
-  const stopColor = selectedRouteId ? routeColorMap.get(selectedRouteId) : undefined;
+  const stopColor = selectedRouteIds[0] ? routeColorMap.get(selectedRouteIds[0]) : undefined;
   const layersInput = useMemo(
-    () => ({ selected, overview: overviewShapes, stops: routeStops, stopColor, theme }),
-    [selected, overviewShapes, routeStops, stopColor, theme]
+    () => ({ selected, overview: overviewShapes, stops: routeStops, stopColor, theme, onStopClick }),
+    [selected, overviewShapes, routeStops, stopColor, theme, onStopClick]
   );
 
   useRouteLayers(mapRef, styleReadyRef, layersInput, styleVersion);
-  useVehicleMarkers(mapRef, vehicles, selectedRouteId, routeColorMap, onVehicleClick);
+  useVehicleMarkers(mapRef, styleReadyRef, styleVersion, {
+    snapshot,
+    shapes: shapesBundle,
+    theme,
+    routeColorMap,
+    selectedRouteIds,
+    selectedVehicleId,
+    followVehicleId,
+    liveMode,
+    onVehicleClick,
+    onFollowExit,
+  });
   useUserMarker(mapRef, userLocation);
   useIncidentMarkers(mapRef, trafficIncidents);
   useCameraMarkers(mapRef, trafficCameras, showCameras);

@@ -11,10 +11,11 @@ interface MobileSheetProps {
   activeTab: MobileTab;
   onTabChange: (tab: MobileTab) => void;
   routes: HudRoute[];
-  selectedRouteId: string | null;
+  selectedRouteIds: string[];
   vehicleCounts: Record<string, number>;
   alerts: HudAlert[];
-  onSelectRoute: (routeId: string | null) => void;
+  onToggleRoute: (routeId: string) => void;
+  onClearRoutes: () => void;
   onDismissAlert: (id: string) => void;
   location: { latitude: number; longitude: number } | null;
 }
@@ -61,10 +62,11 @@ export function MobileSheet(props: MobileSheetProps) {
         activeTab={props.activeTab}
         onTabChange={props.onTabChange}
         routes={props.routes}
-        selectedRouteId={props.selectedRouteId}
+        selectedRouteIds={props.selectedRouteIds}
         vehicleCounts={props.vehicleCounts}
         alerts={props.alerts}
-        onSelectRoute={props.onSelectRoute}
+        onToggleRoute={props.onToggleRoute}
+        onClearRoutes={props.onClearRoutes}
         onDismissAlert={props.onDismissAlert}
         location={props.location}
       />

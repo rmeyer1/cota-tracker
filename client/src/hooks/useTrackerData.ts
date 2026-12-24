@@ -40,8 +40,16 @@ export function useTrackerData() {
       live: { pollMs: VEHICLE_POLL_INTERVAL },
     })
   );
-  const { vehicles, updatedAt, feedTimeMs, staticVersion, freshness, connected, hasSnapshot } =
-    useVehicleSnapshots(source);
+  const {
+    vehicles,
+    snapshot,
+    updatedAt,
+    feedTimeMs,
+    staticVersion,
+    freshness,
+    connected,
+    hasSnapshot,
+  } = useVehicleSnapshots(source);
   const { data: routesData, isLoading: routesLoading } = useQuery<RoutesResponse>({
     queryKey: ["/api/routes"],
   });
@@ -53,6 +61,7 @@ export function useTrackerData() {
   return {
     routes: routesData?.routes ?? (routesLoading ? [] : fixtureRouteList),
     vehicles,
+    snapshot,
     traffic: {
       incidents: trafficData?.incidents || [],
       cameras: trafficData?.cameras || [],

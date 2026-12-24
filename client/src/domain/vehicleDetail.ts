@@ -31,6 +31,7 @@ export interface VehicleDetail {
   speedMph: number | null;
   bearing: number | null;
   tripId: string | null;
+  stopSequence: number | null;
 }
 
 const STATUS_LABELS: Record<VehicleStatusV2, string> = {
@@ -103,5 +104,6 @@ export function buildVehicleDetail(input: VehicleDetailInput): VehicleDetail | n
     speedMph: speedMphFor(fix),
     bearing: fix.bearing ?? null,
     tripId: fix.tripId,
+    stopSequence: fix.stopSequence ?? null,
   };
 }

@@ -6,13 +6,14 @@ import type { OverlayVisibility } from "./HudOverlays";
 
 interface DesktopHudProps {
   routes: HudRoute[];
-  selectedRouteId: string | null;
+  selectedRouteIds: string[];
   vehicleCounts: Record<string, number>;
   vehicleTotal: number;
   freshness: Freshness | null;
   alerts: HudAlert[];
   overlay: OverlayVisibility;
-  onSelectRoute: (routeId: string | null) => void;
+  onToggleRoute: (routeId: string) => void;
+  onClearRoutes: () => void;
   onDismissAlert: (id: string) => void;
   onToggle: (key: keyof OverlayVisibility) => void;
   onRecenter: () => void;
@@ -23,11 +24,12 @@ export function DesktopHud(props: DesktopHudProps) {
     <>
       <DesktopPanel
         routes={props.routes}
-        selectedRouteId={props.selectedRouteId}
+        selectedRouteIds={props.selectedRouteIds}
         vehicleCounts={props.vehicleCounts}
         vehicleTotal={props.vehicleTotal}
         alerts={props.alerts}
-        onSelectRoute={props.onSelectRoute}
+        onToggleRoute={props.onToggleRoute}
+        onClearRoutes={props.onClearRoutes}
         onDismissAlert={props.onDismissAlert}
       />
       <DesktopPillBar
