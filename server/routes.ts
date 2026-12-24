@@ -14,10 +14,9 @@ import { getCachedTraffic, startTrafficPolling } from "./traffic";
 import {
   initRedis,
   subscribeToVehicleUpdates,
-  isRedisAvailable,
-  redisHealthCheck,
 } from "./redis-cache";
 import { initWebSocket, getClientCount, isWebSocketAvailable } from "./websocket";
+import { registerStatusRoute } from "./status";
 
 // Haversine distance in km (used only for vehicle-to-stop distance in ETA calculation)
 function haversine(
@@ -297,31 +296,8 @@ export async function registerRoutes(server: Server, app: Express) {
     res.json(getCachedTraffic());
   });
 
-  // GET /api/status - System status
-  app.get("/api/status", async (_req, res) => {
-    const hasData = await storage.hasData();
-    const vehicleCount = getCachedVehicles().length;
-    const lastUpdate = getLastFetchTime();
-    const weather = getCachedWeather();
-    const traffic = getCachedTraffic();
-    const redisHealth = await redisHealthCheck();
-    
-    res.json({
-      gtfsLoaded: hasData,
-      vehicleCount,
-      alertCount: getCachedAlerts().length,
-      weatherEnabled: !!weather.current,
-      trafficEnabled: traffic.enabled,
-      trafficIncidentCount: traffic.incidents.length,
-      lastRealtimeUpdate: lastUpdate,
-      uptime: process.uptime(),
-      redis: redisHealth,
-      ws: {
-        available: isWebSocketAvailable(),
-        clientCount: getClientCount(),
-      },
-    });
-  });
+  // GET /api/status - System status (DB and Redis reported separately)
+  registerStatusRoute(app);
 
   app.get("/api/ws-status", (_req, res) => {
     res.json({
