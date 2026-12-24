@@ -1,8 +1,9 @@
 import type { VehicleFixV2 } from "@shared/contract";
 import { createFixBuffer } from "./fixBuffer";
 import { recordFixMetric, type MotionMetricsState } from "./debugMetrics";
-import { distanceMeters, haversineMeters } from "./geo";
+import { clamp, distanceMeters, haversineMeters } from "./geo";
 import type { MotionConfig } from "./motionConfig";
+import { MAX_GLIDE_MS, MIN_GLIDE_MS } from "./motionTypes";
 import type {
   FixEntry,
   IntervalSpec,
@@ -116,7 +117,8 @@ export function buildInterval(
   const previousPoint = previousEntry.point;
   const shape = sharedShape(previousPoint, point, getShape);
   const moved = distanceMeters(previousPoint, point);
-  const durationMs = Math.max(0, timeMs - previousEntry.timeMs);
+  const rawDuration = Math.max(0, timeMs - previousEntry.timeMs);
+  const durationMs = clamp(rawDuration, MIN_GLIDE_MS, MAX_GLIDE_MS);
   const coastSpeedMps = !standing && durationMs > 0 ? moved / (durationMs / 1000) : 0;
   return {
     from: previousPoint,
@@ -152,15 +154,14 @@ export function applyNormalFix(
   }
   track.standAnchor = anchor;
   const interval = buildInterval(previousEntry, point, timeMs, standing, anchor, deps.getShape);
-  if (previousPoint.mode !== point.mode && track.lastSamplePoint) {
-    track.pendingBlend = {
-      from: { lat: track.lastSamplePoint.lat, lon: track.lastSamplePoint.lon },
-      startPlaybackMs: deps.playbackMs,
-      durationMs: deps.config.timings.blendMs,
-    };
-  } else if (previousPoint.mode !== point.mode) {
-    track.pendingBlend = null;
-  }
+  track.pendingBlend =
+    previousPoint.mode !== point.mode
+      ? {
+          from: { lat: previousPoint.lat, lon: previousPoint.lon },
+          startPlaybackMs: previousEntry.timeMs,
+          durationMs: deps.config.timings.blendMs,
+        }
+      : null;
   track.buffer.push({
     fix,
     timeMs,

@@ -18,17 +18,27 @@ export {
   type FixApplyDeps,
 } from "./trackHelpers";
 
+function fadeAnchor(track: VehicleTrack): PathPoint | null {
+  const sampled = track.lastSamplePoint;
+  const previous = track.buffer.latest()?.point ?? null;
+  if (sampled && previous) {
+    return { ...previous, lat: sampled.lat, lon: sampled.lon };
+  }
+  return previous;
+}
+
 function pushIsolatedFix(
   track: VehicleTrack,
   fix: VehicleFixV2,
   timeMs: number,
   kind: FixEntry["kind"],
-  fadeMs: number,
+  crossfade: boolean,
   deps: FixApplyDeps
 ): void {
   const previousPoint = track.buffer.latest()?.point ?? null;
   const snap = snapFix(fix, null, 0, deps.getShape, deps.config.maxSnapDistanceM);
   const point = pointFromSnap(fix, snap);
+  const anchor = kind === "normal" ? null : (fadeAnchor(track) ?? previousPoint);
   if (kind === "reset") track.buffer.clear();
   track.buffer.push({
     fix,
@@ -36,8 +46,8 @@ function pushIsolatedFix(
     point,
     kind,
     interval: null,
-    fadeFrom: kind !== "normal" && fadeMs > 0 ? previousPoint : null,
-    fadeMs,
+    fadeFrom: anchor,
+    fadeMs: crossfade && anchor ? deps.config.timings.fadeOverMs : 0,
   });
   track.standAnchor = null;
   recordFixMetric(deps.metrics, snap.snapped);
@@ -81,14 +91,7 @@ function applyResetFix(
     deps.metrics.lurchCount += 1;
     deps.metrics.fadeOverCount += 1;
   }
-  pushIsolatedFix(
-    track,
-    fix,
-    timeMs,
-    "reset",
-    verdict.fadeOver ? deps.config.timings.fadeOverMs : 0,
-    deps
-  );
+  pushIsolatedFix(track, fix, timeMs, "reset", true, deps);
 }
 
 function applyFadeOverFix(
@@ -100,7 +103,7 @@ function applyFadeOverFix(
   deps.metrics.lurchCount += 1;
   deps.metrics.fadeOverCount += 1;
   track.pendingBlend = null;
-  pushIsolatedFix(track, fix, timeMs, "fadeOver", deps.config.timings.fadeOverMs, deps);
+  pushIsolatedFix(track, fix, timeMs, "fadeOver", true, deps);
 }
 
 function applyGlideFix(
@@ -134,8 +137,8 @@ export function applyFix(
   track.routeId = fix.routeId;
   const previous = track.buffer.latest();
   if (!previous) {
-    track.appearMs = timeMs;
-    pushIsolatedFix(track, fix, timeMs, "normal", 0, deps);
+    track.appearMs = deps.playbackMs;
+    pushIsolatedFix(track, fix, timeMs, "normal", false, deps);
     return;
   }
   if (timeMs <= previous.timeMs) return;

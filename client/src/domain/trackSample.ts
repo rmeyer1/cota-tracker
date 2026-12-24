@@ -119,12 +119,12 @@ function sampleStepped(
   playbackMs: number
 ): RawSample | null {
   if (entries.length === 0) return null;
-  let chosen = entries[0];
+  let chosen: FixEntry | null = null;
   for (const entry of entries) {
     if (entry.timeMs <= playbackMs) chosen = entry;
     else break;
   }
-  return holdPoint(chosen.point);
+  return chosen ? holdPoint(chosen.point) : null;
 }
 
 function applyPendingBlend(
@@ -195,6 +195,7 @@ export function sampleTrack(
   const entries = track.buffer.entries();
   if (entries.length === 0) return null;
   if (context.reducedMotion) {
+    if (playbackMs < track.appearMs) return null;
     const stepped = sampleStepped(entries, playbackMs);
     if (!stepped) return null;
     const alpha = track.present && track.goneMs === null ? 1 : 0;

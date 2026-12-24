@@ -56,6 +56,23 @@ function sampleFor(engine: MotionEngine, nowMs: number, id = "bus-1") {
   return engine.sampleTracks(nowMs).find((sample) => sample.id === id) ?? null;
 }
 
+function distanceToSegment(
+  point: { lat: number; lon: number },
+  a: { lat: number; lon: number },
+  b: { lat: number; lon: number }
+): number {
+  const lat0 = ((a.lat + b.lat) / 2) * (Math.PI / 180);
+  const kx = 111_195 * Math.cos(lat0);
+  const ky = 111_195;
+  const px = (point.lon - a.lon) * kx;
+  const py = (point.lat - a.lat) * ky;
+  const bx = (b.lon - a.lon) * kx;
+  const by = (b.lat - a.lat) * ky;
+  const len2 = bx * bx + by * by;
+  const t = Math.max(0, Math.min(1, len2 > 0 ? (px * bx + py * by) / len2 : 0));
+  return Math.hypot(px - bx * t, py - by * t);
+}
+
 /** Samples engine wall time across playback [fromPlaybackMs, toPlaybackMs]. */
 function samplePlaybackWindow(
   engine: MotionEngine,
@@ -119,22 +136,15 @@ describe("FE-5 acceptance: continuous motion", () => {
     expect(frames.length).toBeGreaterThan(100);
     expect(frames.every((sample) => sample.mode === "shape")).toBe(true);
     let maxOffShape = 0;
+    let maxOffChord = 0;
     for (const sample of frames) {
-      // Distance from sampled point to nearest point on the polyline vertices/segments.
-      let nearest = Infinity;
-      for (let i = 0; i < geometry.lon.length; i++) {
-        const d = metersBetween(sample, { lat: geometry.lat[i], lon: geometry.lon[i] });
-        if (d < nearest) nearest = d;
-      }
-      maxOffShape = Math.max(maxOffShape, nearest);
+      maxOffShape = Math.max(maxOffShape, projectOntoShape(prepared!, sample).distanceM);
+      maxOffChord = Math.max(maxOffChord, distanceToSegment(sample, start, northEnd));
     }
-    // Dense 50 m corner vertices: nearest-vertex distance plus segment check.
-    expect(maxOffShape).toBeLessThan(80);
-    // Exact segment projection distance must be <= 5 m at every frame.
-    for (const sample of frames) {
-      const projection = projectOntoShape(prepared!, sample);
-      expect(projection.distanceM).toBeLessThanOrEqual(5);
-    }
+    // Projection distance to the shape polyline stays <= 5 m on every sampled frame.
+    expect(maxOffShape).toBeLessThanOrEqual(5);
+    // And the path does not cut the corner: it leaves the straight chord by > 50 m.
+    expect(maxOffChord).toBeGreaterThan(50);
   });
 
   it("fades a backward or outlier fix over instead of gliding backwards", () => {

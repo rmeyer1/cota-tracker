@@ -6,8 +6,6 @@ export interface MotionMetricsState {
   fadeOverCount: number;
   tripChangeCount: number;
   deadStopCount: number;
-  standingSamples: number;
-  coastingSamples: number;
 }
 
 export interface MotionDebugMetrics extends MotionMetricsState {
@@ -23,8 +21,6 @@ export function createMotionMetrics(): MotionMetricsState {
     fadeOverCount: 0,
     tripChangeCount: 0,
     deadStopCount: 0,
-    standingSamples: 0,
-    coastingSamples: 0,
   };
 }
 

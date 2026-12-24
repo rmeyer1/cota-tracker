@@ -5,6 +5,8 @@ import type { PreparedShape } from "./shape";
 
 export const MAX_BUS_SPEED_MPS = 45;
 export const MAX_SNAP_DISTANCE_M = 40;
+export const MIN_GLIDE_MS = 8_000;
+export const MAX_GLIDE_MS = 60_000;
 
 export type MotionMode = "shape" | "gps";
 

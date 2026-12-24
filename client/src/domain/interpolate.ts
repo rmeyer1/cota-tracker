@@ -6,7 +6,13 @@ import {
   lerpLatLon,
 } from "./geo";
 import { easeOutCubic } from "./lifecycle";
-import type { IntervalSpec, PathPoint, StandingAnchor } from "./motionTypes";
+import {
+  MAX_GLIDE_MS,
+  MIN_GLIDE_MS,
+  type IntervalSpec,
+  type PathPoint,
+  type StandingAnchor,
+} from "./motionTypes";
 import { pointAtDistance, tangentAtDistance, type PreparedShape } from "./shape";
 
 export const DEFAULT_COAST_MS = 10_000;
@@ -89,32 +95,48 @@ function gpsSample(spec: IntervalSpec, u: number): SampledPath {
   };
 }
 
-function sampleStanding(spec: IntervalSpec, u: number, driftLimitM: number): SampledPath {
-  const anchor = spec.anchor ?? spec.from;
-  const eased = easeOutCubic(u);
-  const target = lerpLatLon(anchor, spec.to, eased);
-  const clamped = clampToAnchor(anchor, target.lat, target.lon, driftLimitM);
+function standingShapeSample(spec: IntervalSpec, eased: number, driftLimitM: number): SampledPath | null {
+  const shape = spec.shape;
+  const anchorS = spec.anchor?.s ?? spec.from.s;
+  const toS = spec.to.s;
+  if (!shape || anchorS === null || toS === null) return null;
+  const targetS = anchorS + (toS - anchorS) * eased;
+  const s = clamp(
+    clamp(targetS, anchorS - driftLimitM, anchorS + driftLimitM),
+    0,
+    shape.totalM
+  );
+  const point = pointAtDistance(shape, s);
   return {
-    lat: clamped.lat,
-    lon: clamped.lon,
-    s: spec.to.s,
-    bearing: spec.mode === "shape" ? shapeTangent(spec.shape, spec.to.s) : spec.to.bearing,
+    lat: point.lat,
+    lon: point.lon,
+    s,
+    bearing: shapeTangent(shape, s),
     coasting: false,
     holding: false,
     standing: true,
   };
 }
 
-function coastShape(spec: IntervalSpec, elapsedMs: number, coastMs: number): SampledPath | null {
+function sampleStanding(spec: IntervalSpec, u: number, driftLimitM: number): SampledPath {
+  const eased = easeOutCubic(u);
+  if (spec.mode === "shape") {
+    const shaped = standingShapeSample(spec, eased, driftLimitM);
+    if (shaped) return shaped;
+  }
+  const anchor = spec.anchor ?? spec.from;
+  const target = lerpLatLon(anchor, spec.to, eased);
+  const clamped = clampToAnchor(anchor, target.lat, target.lon, driftLimitM);
+  return { ...holdAt({ ...spec.to, ...clamped }, true), holding: false, s: spec.to.s };
+}
+
+function coastShape(spec: IntervalSpec, coastM: number, elapsedMs: number, coastMs: number): SampledPath | null {
   const shape = spec.shape;
   const fromS = spec.from.s;
   const toS = spec.to.s;
   if (!shape || fromS === null || toS === null) return null;
-  const speed = spec.coastSpeedMps;
-  if (!(speed > MIN_COAST_SPEED_MPS)) return null;
   const direction = Math.sign(toS - fromS) || 1;
-  const coasted = (direction * speed * Math.min(elapsedMs, coastMs)) / 1000;
-  const s = clamp(toS + coasted, 0, shape.totalM);
+  const s = clamp(toS + direction * coastM, 0, shape.totalM);
   const point = pointAtDistance(shape, s);
   return {
     lat: point.lat,
@@ -127,13 +149,10 @@ function coastShape(spec: IntervalSpec, elapsedMs: number, coastMs: number): Sam
   };
 }
 
-function coastGps(spec: IntervalSpec, elapsedMs: number, coastMs: number): SampledPath | null {
-  const speed = spec.coastSpeedMps;
-  if (!(speed > MIN_COAST_SPEED_MPS)) return null;
+function coastGps(spec: IntervalSpec, coastM: number, elapsedMs: number, coastMs: number): SampledPath | null {
   const bearing = gpsBearing(spec);
   if (bearing === null) return null;
-  const coasted = (speed * Math.min(elapsedMs, coastMs)) / 1000;
-  const point = destinationPoint(spec.to, bearing, coasted);
+  const point = destinationPoint(spec.to, bearing, coastM);
   return {
     lat: point.lat,
     lon: point.lon,
@@ -145,56 +164,47 @@ function coastGps(spec: IntervalSpec, elapsedMs: number, coastMs: number): Sampl
   };
 }
 
-/**
- * Samples one fix interval at playback time: linear glide along the shape or GPS
- * line over the real interval, standing ease-out clamped to the drift limit,
- * then brief coasting when the next fix is late before holding.
- */
-function sampleAfterTarget(
-  spec: IntervalSpec,
-  elapsedMs: number,
-  coastMs: number,
-  driftLimitM: number
-): SampledPath {
+function coastPath(spec: IntervalSpec, elapsedMs: number, coastMs: number): SampledPath | null {
+  const speed = spec.coastSpeedMps;
+  if (!(speed > MIN_COAST_SPEED_MPS)) return null;
+  const coastM = (speed * Math.min(elapsedMs, coastMs)) / 1000;
+  const sample =
+    spec.mode === "shape"
+      ? coastShape(spec, coastM, elapsedMs, coastMs)
+      : coastGps(spec, coastM, elapsedMs, coastMs);
+  return sample;
+}
+
+function sampleAfterTarget(spec: IntervalSpec, elapsedMs: number, coastMs: number, driftLimitM: number): SampledPath {
   if (spec.standing) {
     const anchor = spec.anchor ?? spec.from;
     const clamped = clampToAnchor(anchor, spec.to.lat, spec.to.lon, driftLimitM);
-    return {
-      lat: clamped.lat,
-      lon: clamped.lon,
-      s: spec.to.s,
-      bearing: spec.to.bearing,
-      coasting: false,
-      holding: true,
-      standing: true,
-    };
+    return { ...holdAt({ ...spec.to, ...clamped }, true) };
   }
-  const coasted =
-    spec.mode === "shape"
-      ? coastShape(spec, elapsedMs, coastMs)
-      : coastGps(spec, elapsedMs, coastMs);
-  return coasted ?? holdAt(spec.to, false);
+  return coastPath(spec, elapsedMs, coastMs) ?? holdAt(spec.to, false);
 }
 
-function sampleDuringTarget(
-  spec: IntervalSpec,
-  u: number,
-  driftLimitM: number
-): SampledPath {
+function sampleDuringTarget(spec: IntervalSpec, u: number, driftLimitM: number): SampledPath {
   if (spec.standing) return sampleStanding(spec, u, driftLimitM);
   const sampled = spec.mode === "shape" ? shapeSample(spec, u) : null;
   return sampled ?? gpsSample(spec, u);
 }
 
+/**
+ * Samples one fix interval at playback time: linear glide along the shape or GPS
+ * line over the real interval, standing ease-out clamped to the drift limit,
+ * then brief coasting when the next fix is late before holding.
+ */
 export function interpolateInterval(
   spec: IntervalSpec,
   playbackMs: number,
   coastMs = DEFAULT_COAST_MS,
   driftLimitM = 3
 ): SampledPath {
-  const duration = spec.toTimeMs - spec.fromTimeMs;
-  if (!(duration > 0)) return holdAt(spec.to, spec.standing);
-  const elapsed = playbackMs - spec.toTimeMs;
+  const rawDuration = spec.toTimeMs - spec.fromTimeMs;
+  if (!(rawDuration > 0)) return holdAt(spec.to, spec.standing);
+  const duration = clamp(rawDuration, MIN_GLIDE_MS, MAX_GLIDE_MS);
+  const elapsed = playbackMs - (spec.fromTimeMs + duration);
   if (elapsed > 0) return sampleAfterTarget(spec, elapsed, coastMs, driftLimitM);
   const u = clamp((playbackMs - spec.fromTimeMs) / duration, 0, 1);
   return sampleDuringTarget(spec, u, driftLimitM);
