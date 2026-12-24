@@ -9,6 +9,7 @@
 import { WebSocketServer, WebSocket } from "ws";
 import type { Server } from "http";
 import { attachUpgradeHandler } from "./ws-upgrade";
+import { WS_SERVER_OPTIONS } from "./ws-options";
 
 export interface VehicleUpdate {
   type: "vehicle_update";
@@ -99,7 +100,7 @@ export function initWebSocket(server: Server): void {
     return;
   }
 
-  wss = new WebSocketServer({ noServer: true });
+  wss = new WebSocketServer(WS_SERVER_OPTIONS);
   detachUpgrade = attachUpgradeHandler(server, V1_WS_PATH, (req, socket, head) => {
     wss?.handleUpgrade(req, socket, head, (ws) => wss?.emit("connection", ws, req));
   });

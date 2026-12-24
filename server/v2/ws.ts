@@ -3,6 +3,7 @@ import type { Server } from "http";
 import type { VehiclesSnapshotV2 } from "../../shared/contract";
 import { onVehicleFeedUpdate } from "../feed-events";
 import { attachUpgradeHandler } from "../ws-upgrade";
+import { WS_SERVER_OPTIONS } from "../ws-options";
 
 export const V2_WS_PATH = "/ws/v2/vehicles";
 const HEARTBEAT_INTERVAL_MS = 30_000;
@@ -77,7 +78,7 @@ function createNewFeedBroadcaster(
  * `{ type: "snapshot", data: VehiclesSnapshotV2 }` or `{ type: "heartbeat", serverTime }`.
  */
 export function createV2SocketServer(server: Server): V2SocketState {
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer(WS_SERVER_OPTIONS);
   let provider: V2SnapshotProvider | null = null;
   const currentSnapshot = (): VehiclesSnapshotV2 | null => {
     try {
