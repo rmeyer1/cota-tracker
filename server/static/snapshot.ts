@@ -1,0 +1,66 @@
+import fs from "node:fs";
+import path from "node:path";
+import { parseCsv } from "../gtfs-csv";
+import { buildShapeBundle, buildTripBundle } from "./bundle";
+import type { ShapeBundleV2, TripBundleV2 } from "./contract";
+import { parseFeedVersion, parseShapeRows, parseTripRows } from "./rows";
+import { deriveStaticVersion } from "./version";
+
+export interface StaticSnapshotInput {
+  feedInfo: string;
+  shapes: string;
+  trips: string;
+  routes: string;
+}
+
+export interface StaticSnapshot {
+  staticVersion: string;
+  shapes: ShapeBundleV2;
+  trips: TripBundleV2;
+}
+
+function readOptional(dir: string, file: string): string {
+  const full = path.join(dir, file);
+  return fs.existsSync(full) ? fs.readFileSync(full, "utf-8") : "";
+}
+
+function parseRouteIds(csv: string): string[] {
+  const ids = new Set<string>();
+  for (const row of parseCsv(csv)) {
+    const id = row.route_id?.trim();
+    if (id) ids.add(id);
+  }
+  return [...ids];
+}
+
+/** Builds the full v2 shape/trip bundle pair from raw GTFS file contents. */
+export function buildStaticSnapshot(input: StaticSnapshotInput): StaticSnapshot {
+  const feedVersion = parseFeedVersion(input.feedInfo);
+  const staticVersion = deriveStaticVersion(feedVersion, {
+    "feed_info.txt": input.feedInfo,
+    "routes.txt": input.routes,
+    "shapes.txt": input.shapes,
+    "trips.txt": input.trips,
+  });
+  const shapeRows = parseShapeRows(input.shapes);
+  const tripRows = parseTripRows(input.trips);
+  const routeIds = parseRouteIds(input.routes);
+  return {
+    staticVersion,
+    shapes: buildShapeBundle(shapeRows, tripRows, staticVersion, routeIds),
+    trips: buildTripBundle(tripRows, staticVersion),
+  };
+}
+
+/** Reads GTFS text files from a directory (e.g. committed gtfs-data/ or extracted zip). */
+export function loadStaticSnapshotFromDir(dir: string): StaticSnapshot | null {
+  const shapes = readOptional(dir, "shapes.txt");
+  const trips = readOptional(dir, "trips.txt");
+  if (!shapes || !trips) return null;
+  return buildStaticSnapshot({
+    feedInfo: readOptional(dir, "feed_info.txt"),
+    shapes,
+    trips,
+    routes: readOptional(dir, "routes.txt"),
+  });
+}

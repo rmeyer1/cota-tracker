@@ -2,6 +2,8 @@ import 'dotenv/config';
 import express from "express";
 import cors from "cors";
 import { registerRoutes } from "./routes";
+import { registerStaticV2Routes } from "./static-api";
+import { startStaticSubsystem } from "./static/startup";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import { installRequestGuards, installErrorHandler, log } from "./http-guard";
@@ -42,6 +44,8 @@ installRequestGuards(app);
 
 (async () => {
   await registerRoutes(httpServer, app);
+  registerStaticV2Routes(app);
+  startStaticSubsystem();
   installErrorHandler(app);
 
   // importantly only setup vite in development and after
