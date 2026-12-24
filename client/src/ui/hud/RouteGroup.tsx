@@ -1,4 +1,5 @@
 import { Bus } from "lucide-react";
+import { formatRouteLongName } from "@/domain/routeName";
 import type { HudRoute } from "./types";
 import { RouteBadge } from "./RouteBadge";
 
@@ -53,15 +54,18 @@ function RouteButton({
   onToggleRoute: (routeId: string) => void;
   dim: boolean;
 }) {
+  const longName = formatRouteLongName(route.routeLongName);
+  const label = `${route.routeShortName} ${longName}`;
   return (
     <button
       type="button"
       onClick={() => onToggleRoute(route.routeId)}
-      className={`hud-focus hud-touch inline-flex items-center rounded-[var(--r-badge)] ${dim ? "opacity-60" : ""}`}
+      className="hud-focus hud-touch inline-flex items-center gap-1.5 rounded-[var(--r-badge)]"
       aria-pressed={selected}
-      aria-label={`Route ${route.routeShortName} ${route.routeLongName}, ${count} buses`}
-      title={`${route.routeLongName} (${count} buses)`}
+      aria-label={`Route ${label}, ${count} buses`}
+      title={`${label} (${count} buses)`}
       data-testid={`route-btn-${route.routeId}`}
+      data-dimmed={dim ? "true" : undefined}
     >
       <RouteBadge
         label={route.routeShortName}
@@ -69,6 +73,11 @@ function RouteButton({
         count={dim ? undefined : count}
         selected={selected}
       />
+      <span
+        className={`hud-text-10 max-w-[104px] truncate ${dim ? "hud-faint" : "hud-muted"}`}
+      >
+        {longName}
+      </span>
       {dim && <Bus className="sr-only" aria-hidden="true" />}
     </button>
   );

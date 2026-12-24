@@ -77,3 +77,31 @@ export async function clickVehicleOnMap(page: Page, vehicleId: string): Promise<
   expect(point, `vehicle ${vehicleId} should be projected on the map`).not.toBeNull();
   await page.mouse.click(point!.x, point!.y);
 }
+
+export interface RouteShapeFeature {
+  routeId: string;
+  color: string;
+  geometryType: string;
+  coordinates: unknown;
+}
+
+/** Reads a GeoJSON route layer (selected core, casing or stops) from the map bridge. */
+export async function readRouteFeatures(
+  page: Page,
+  sourceId: "cota-route-core" | "cota-route-casing" | "cota-route-stops"
+): Promise<RouteShapeFeature[]> {
+  return page.evaluate(async (id) => {
+    const map = window.__cotaE2E?.map;
+    const source = map?.getSource(id) as
+      | { getData?: () => Promise<{ features?: Array<Record<string, any>> }> }
+      | undefined;
+    if (!source?.getData) return [];
+    const data = await source.getData();
+    return (data.features ?? []).map((feature) => ({
+      routeId: String(feature.properties?.routeId ?? feature.properties?.stopId ?? ""),
+      color: String(feature.properties?.color ?? ""),
+      geometryType: String(feature.geometry?.type ?? ""),
+      coordinates: feature.geometry?.coordinates,
+    }));
+  }, sourceId);
+}

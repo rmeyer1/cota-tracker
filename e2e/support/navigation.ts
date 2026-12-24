@@ -26,3 +26,14 @@ export async function openBusesTab(page: Page, isMobile: boolean): Promise<void>
     await page.getByTestId("panel-tab-buses").click();
   }
 }
+
+export async function openRoutesTab(page: Page, isMobile: boolean): Promise<void> {
+  if (isMobile) {
+    const handle = page.getByTestId("sheet-handle");
+    await handle.focus();
+    await page.keyboard.press("ArrowUp");
+    await page.getByTestId("sheet-tab-routes").click();
+  } else {
+    await page.getByTestId("panel-tab-routes").click();
+  }
+}
