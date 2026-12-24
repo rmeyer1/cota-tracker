@@ -85,6 +85,13 @@ function symbolLayer(): AddLayerObject {
   } as AddLayerObject;
 }
 
+/** Keeps vehicle layers above route/stop layers after style swaps. */
+function raiseVehicleLayers(map: MapLibreMap): void {
+  if (typeof map.moveLayer !== "function") return;
+  map.moveLayer(VEHICLE_HALO_LAYER_ID);
+  map.moveLayer(VEHICLE_LAYER_ID);
+}
+
 export function ensureVehicleLayerStyles(map: MapLibreMap): void {
   if (!map.hasImage(VEHICLE_ICON_ID)) {
     map.addImage(VEHICLE_ICON_ID, createBusPuckImage(), { sdf: true, pixelRatio: 1 });
@@ -94,6 +101,7 @@ export function ensureVehicleLayerStyles(map: MapLibreMap): void {
   }
   if (!map.getLayer(VEHICLE_HALO_LAYER_ID)) map.addLayer(haloLayer());
   if (!map.getLayer(VEHICLE_LAYER_ID)) map.addLayer(symbolLayer());
+  raiseVehicleLayers(map);
 }
 
 export { SELECTED_FILTER };
