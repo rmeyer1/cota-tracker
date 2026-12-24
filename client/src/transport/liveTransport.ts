@@ -1,4 +1,5 @@
 import type { VehiclesSnapshotV2 } from "@shared/contract";
+import { deriveVehiclesUrl, deriveVehiclesWsUrl } from "@/config/transportUrls";
 import { LiveIngest } from "./liveIngest";
 import { startPollingLoop, type PollingLoop, type PollMeta } from "./livePolling";
 import { openVehicleSocket, type SocketOptions, type SocketSession } from "./liveSocket";
@@ -26,12 +27,6 @@ export interface LiveTransportOptions {
 }
 
 const DEFAULT_POLL_MS = 15_000;
-
-function defaultWsUrl(): string {
-  if (typeof window === "undefined") return "";
-  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${protocol}//${window.location.host}/ws/vehicles`;
-}
 
 function isHeartbeat(payload: unknown): boolean {
   return (
@@ -143,7 +138,7 @@ class LiveTransport {
       this.detachVisibility = visibility.subscribe(this.handleVisibility);
     }
     this.polling = startPollingLoop({
-      url: this.options.url ?? "/api/vehicles",
+      url: this.options.url ?? deriveVehiclesUrl(),
       pollMs: this.options.pollMs ?? DEFAULT_POLL_MS,
       clock: this.clock,
       fetchImpl: this.options.fetchImpl,
@@ -157,7 +152,7 @@ class LiveTransport {
       this.options.WebSocketImpl === undefined
         ? globalThis.WebSocket
         : this.options.WebSocketImpl;
-    const wsUrl = this.options.wsUrl ?? defaultWsUrl();
+    const wsUrl = this.options.wsUrl ?? deriveVehiclesWsUrl();
     if (WebSocketImpl && wsUrl) {
       this.socket = openVehicleSocket(
         WebSocketImpl,

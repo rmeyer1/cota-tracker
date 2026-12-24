@@ -43,7 +43,8 @@ and polling still starts.
 | `OHGO_API_KEY` | Optional | server | Ohio DOT OHGO traffic API key (read server-side from the process env; set on Render, never in the client bundle). Without it traffic polling is disabled. |
 | `VITE_CARTO_API_KEY` | Optional | client (Vercel build) | CARTO basemap key for the MapLibre Positron/Dark Matter styles. Read only by `client/src/config/mapStyles.ts`, appended as `?key=` to the style URL, and inlined into the client bundle at build time. Without it the map falls back to unauthenticated CARTO styles. Restrict the key to localhost and the Vercel production/preview domains. See `docs/basemaps.md`. |
 | `CARTO_API_KEY` | Not used today | server | The stale issue card mentions it, but current wiring is client-side only (`VITE_CARTO_API_KEY` per FE-3). If it is ever moved server-side it must come from the server env, not the client. |
-| `VITE_API_URL` | Optional | client (Vercel) | Base URL of the Render API when the frontend is hosted separately (e.g. `https://cota-tracker-api.onrender.com`). Falls back to relative paths locally/same-origin. |
+| `VITE_API_URL` | Optional | client (Vercel) | Base URL of the Render API when the frontend is hosted separately (e.g. `https://cota-tracker-api.onrender.com`). Used for REST/static/WS endpoints (`http->ws`, `https->wss`); falls back to relative same-origin paths when unset. |
+| `VITE_WS_URL` | Optional | client (Vercel) | Explicit WebSocket base URL override (e.g. `wss://cota-tracker-api.onrender.com`). When unset, the vehicle WS derives from `VITE_API_URL`, then same origin. |
 | `GTFS_DATA_DIR` | Optional | server | Directory holding static GTFS files; defaults to `./gtfs-data`. Render mounts a disk at `/data` and sets this. |
 | `GTFS_REFRESH_INTERVAL_MS` | Optional | server | Upstream GTFS zip ETag/Last-Modified probe interval in ms (min 60000, default 6h). |
 | `PORT` | Optional | server | Listen port; defaults to `5000`. Render sets `10000`. |
@@ -150,8 +151,9 @@ compressed. Route-filtered trip updates and traffic payloads are trimmed.
 
 `vercel.json` builds the client with `npm run build` and publishes
 `dist/public`, rewriting all paths to `index.html`. Set `VITE_API_URL` to the
-Render API origin (e.g. `https://cota-tracker-api.onrender.com`) and
-`VITE_CARTO_API_KEY` in the Vercel project environment (all environments).
+Render API origin (e.g. `https://cota-tracker-api.onrender.com`; optionally
+`VITE_WS_URL`) and `VITE_CARTO_API_KEY` in the Vercel project environment (all
+environments).
 Restrict the CARTO key to the Vercel production and preview domains (and
 localhost for local builds) in the CARTO account; remember the key is embedded
 in the client bundle. The Vite build root is `client/`.

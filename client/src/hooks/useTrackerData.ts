@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { TrafficIncident, TrafficCamera } from "@/components/BusMap";
+import { deriveVehiclesWsUrl, VEHICLES_API_PATH } from "@/config/transportUrls";
+import { apiUrl } from "@/lib/queryClient";
 import { createSourceForLocation, type VehicleSource } from "@/transport";
 import { fixtureRouteList } from "@/transport/fixtureRoutes";
 import { useVehicleSnapshots } from "./useVehicleSnapshots";
@@ -37,7 +39,11 @@ export function useTrackerData() {
   const [location] = useState(readLocation);
   const [source] = useState<VehicleSource>(() =>
     createSourceForLocation(location.search, location.hash, {
-      live: { pollMs: VEHICLE_POLL_INTERVAL },
+      live: {
+        pollMs: VEHICLE_POLL_INTERVAL,
+        url: apiUrl(VEHICLES_API_PATH),
+        wsUrl: deriveVehiclesWsUrl(),
+      },
     })
   );
   const {

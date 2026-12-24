@@ -1,10 +1,8 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { deriveApiBase } from "@/config/transportUrls";
 
-// Use VITE_API_URL env var (set on Vercel) or fallback to relative path
-const API_BASE = (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_API_URL) || "";
-
-// Ensure API_BASE ends with / for proper URL construction
-const API_BASE_URL = API_BASE ? API_BASE.replace(/\/$/, '') : "";
+// VITE_API_URL (set on Vercel) or empty for same-origin relative paths.
+const API_BASE_URL = deriveApiBase();
 
 export function apiUrl(path: string): string {
   return API_BASE_URL ? `${API_BASE_URL}${path}` : path;
