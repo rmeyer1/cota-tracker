@@ -6,13 +6,20 @@ interface TrackerLoadingStateProps {
 
 export function TrackerLoadingState({ vehicleCount }: TrackerLoadingStateProps) {
   return (
-    <div className="flex items-center justify-center h-full bg-muted/20">
-      <div className="text-center">
-        <RefreshCw className="w-8 h-8 mx-auto mb-3 animate-spin text-primary" />
-        <p className="text-sm font-medium">Loading COTA data...</p>
-        <p className="text-xs text-muted-foreground mt-1">
+    <div
+      className="flex h-full w-full items-center justify-center"
+      style={{ background: "var(--hud-map-bg)" }}
+      data-testid="tracker-loading"
+    >
+      <div className="p-5 text-center hud-glass" style={{ borderRadius: "var(--r)" }}>
+        <RefreshCw
+          className="mx-auto mb-2 h-5 w-5 animate-spin hud-accent"
+          aria-hidden="true"
+        />
+        <p className="hud-text-13 font-semibold">Loading COTA data…</p>
+        <p className="hud-text-11 hud-muted mt-1">
           {vehicleCount > 0
-            ? "Updating vehicle positions..."
+            ? "Updating vehicle positions…"
             : "Downloading routes and real-time positions"}
         </p>
       </div>

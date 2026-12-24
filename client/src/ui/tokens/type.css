@@ -1,0 +1,25 @@
+/* Typography tokens: self-hosted Inter variable + 7-step HUD type scale. */
+:root {
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-10: 10.5px;
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-125: 12.5px;
+  --text-13: 13px;
+  --text-15: 15px;
+  --text-17: 17px;
+
+  --leading-tight: 1.2;
+  --leading-normal: 1.45;
+  --tracking-label: 0.04em;
+}
+
+.hud-text-10 { font-size: var(--text-10); line-height: var(--leading-normal); }
+.hud-text-11 { font-size: var(--text-11); line-height: var(--leading-normal); }
+.hud-text-12 { font-size: var(--text-12); line-height: var(--leading-normal); }
+.hud-text-125 { font-size: var(--text-125); line-height: var(--leading-normal); }
+.hud-text-13 { font-size: var(--text-13); line-height: var(--leading-tight); }
+.hud-text-15 { font-size: var(--text-15); line-height: var(--leading-tight); font-weight: 600; }
+.hud-text-17 { font-size: var(--text-17); line-height: var(--leading-tight); font-weight: 700; }

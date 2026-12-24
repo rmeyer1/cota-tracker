@@ -3,6 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./map.css";
 import { getMapStyleUrl, type MapTheme } from "@/config/mapStyles";
 import type { UserLocation } from "./types";
+import { configureMapWorker } from "./worker";
 
 export const COLUMBUS_CENTER: [number, number] = [-82.9988, 39.9612];
 export const INITIAL_ZOOM = 13;
@@ -21,6 +22,8 @@ export function createMap({
   userLocation,
   styleUrl,
 }: CreateMapOptions): MapLibre {
+  configureMapWorker();
+
   const center: [number, number] = userLocation
     ? [userLocation.longitude, userLocation.latitude]
     : COLUMBUS_CENTER;
