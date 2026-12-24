@@ -29,3 +29,15 @@ export const ROUTE_DEFAULTS = {
 } as const;
 
 export const ROUTE_FALLBACK_HEX = "2563eb";
+
+export const VEHICLE_LAYER_DEFAULTS = {
+  haloColor: "ffffff",
+  haloOpacity: 0.2,
+  haloStrokeWidth: 1.5,
+  haloRadius: [7, 15, 20] as const,
+  zoomStops: [10, 14, 18] as const,
+  sizeBase: [0.36, 0.65, 1] as const,
+  sizeSelected: [0.5, 0.85, 1.15] as const,
+  dimOpacity: 0.3,
+  iconHaloWidth: 1.2,
+} as const;
