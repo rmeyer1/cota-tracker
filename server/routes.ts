@@ -7,6 +7,7 @@ import {
   getCachedTripUpdates,
   getCachedAlerts,
   getLastFetchTime,
+  getVehicleSnapshot,
   startPolling,
 } from "./gtfs-realtime";
 import { getCachedWeather, startWeatherPolling } from "./weather";
@@ -15,7 +16,12 @@ import {
   initRedis,
   subscribeToVehicleUpdates,
 } from "./redis-cache";
-import { initWebSocket, getClientCount, isWebSocketAvailable } from "./websocket";
+import {
+  initWebSocket,
+  getClientCount,
+  isWebSocketAvailable,
+  setVehicleSnapshotSource,
+} from "./websocket";
 import { registerStatusRoute } from "./status";
 
 // Haversine distance in km (used only for vehicle-to-stop distance in ETA calculation)
@@ -51,6 +57,7 @@ export async function registerRoutes(server: Server, app: Express) {
   
   // Initialize WebSocket server for real-time vehicle updates
   initWebSocket(server);
+  setVehicleSnapshotSource(getVehicleSnapshot);
   
   // Initialize GTFS data on startup
   initializeGtfs();
