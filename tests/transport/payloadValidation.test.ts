@@ -53,4 +53,19 @@ describe("payload validation", () => {
     expect(decodeWsPayload(frame, 1)?.snapshot.feedTime).toBe(1798086409);
     expect(decodeWsPayload({ type: "vehicle_update", vehicles: "nope" }, 1)).toBeNull();
   });
+
+  it("decodes v2 snapshot frames while keeping v1 frames as fallback", () => {
+    const v2Frame = { type: "snapshot", data: v2Snapshot };
+    const decoded = decodeWsPayload(v2Frame, 1);
+    expect(decoded?.snapshot.feedTime).toBe(1798086409);
+    expect(decoded?.serverTimeMs).toBe(1798086422000);
+    expect(decodeWsPayload({ type: "snapshot", data: { ...v2Snapshot, v: 3 } }, 1)).toBeNull();
+
+    const v1Frame = {
+      type: "vehicle_update",
+      timestamp: 1798086409000,
+      vehicles: v1Payload.vehicles,
+    };
+    expect(decodeWsPayload(v1Frame, 1)?.snapshot.vehicles).toHaveLength(1);
+  });
 });

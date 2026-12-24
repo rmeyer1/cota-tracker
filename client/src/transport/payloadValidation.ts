@@ -45,6 +45,7 @@ export function decodeWsPayload(
 ): DecodedPayload | null {
   const record = asRecord(payload);
   if (isV2Candidate(payload)) return parseV2(payload);
+  if (record && isV2Candidate(record.data)) return parseV2(record.data);
   if (record && isV2Candidate(record.snapshot)) return parseV2(record.snapshot);
   const snapshot = adaptWsMessage(payload, serverTimeMs);
   return snapshot ? { snapshot, serverTimeMs: null } : null;
