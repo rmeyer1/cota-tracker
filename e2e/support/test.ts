@@ -23,15 +23,18 @@ async function isolateNetwork(page: Page): Promise<void> {
 }
 
 export const test = base.extend<{ externalRequests: string[] }>({
-  externalRequests: async ({ page }, use) => {
-    const requests: string[] = [];
-    page.on("request", (request) => {
-      const host = new URL(request.url()).hostname;
-      if (!LOCAL_HOSTS.has(host)) requests.push(request.url());
-    });
-    await isolateNetwork(page);
-    await use(requests);
-  },
+  externalRequests: [
+    async ({ page }, use) => {
+      const requests: string[] = [];
+      page.on("request", (request) => {
+        const host = new URL(request.url()).hostname;
+        if (!LOCAL_HOSTS.has(host)) requests.push(request.url());
+      });
+      await isolateNetwork(page);
+      await use(requests);
+    },
+    { auto: true },
+  ],
 });
 
 export { expect };
