@@ -1,5 +1,8 @@
 import type { Freshness } from "@/domain/freshness";
+import type { FeedBanner } from "@/domain/feedStatus";
+import type { VehicleListRow } from "@/domain/vehicleList";
 import type { HudRoute } from "./types";
+import { SelectionAnnouncer } from "./SelectionAnnouncer";
 import { DesktopHud } from "./DesktopHud";
 import { MobileHud } from "./MobileHud";
 import { HudOverlays } from "./HudOverlays";
@@ -10,6 +13,10 @@ interface HudShellProps {
   selectedRouteIds: string[];
   vehicleCounts: Record<string, number>;
   vehicleTotal: number;
+  vehicles: VehicleListRow[];
+  selectedVehicleId: string | null;
+  banners: FeedBanner[];
+  announcement: string;
   freshness: Freshness | null;
   showCameras: boolean;
   onToggleCameras: () => void;
@@ -17,6 +24,8 @@ interface HudShellProps {
   onToggleOverview: () => void;
   liveMode: boolean;
   onToggleLiveMode: () => void;
+  onSelectVehicle: (vehicleId: string) => void;
+  onSelectStop: (stop: { stopId: string; stopName: string }) => void;
   onToggleRoute: (routeId: string) => void;
   onClearRoutes: () => void;
   onRecenter: () => void;
@@ -32,11 +41,16 @@ export function HudShell(props: HudShellProps) {
     routes: props.routes,
     selectedRouteIds: props.selectedRouteIds,
     vehicleCounts: props.vehicleCounts,
+    vehicles: props.vehicles,
+    selectedVehicleId: props.selectedVehicleId,
     alerts,
+    banners: props.banners,
     location: props.location,
     onToggleRoute: props.onToggleRoute,
     onClearRoutes: props.onClearRoutes,
     onDismissAlert: dismiss,
+    onSelectVehicle: props.onSelectVehicle,
+    onSelectStop: props.onSelectStop,
   };
 
   return (

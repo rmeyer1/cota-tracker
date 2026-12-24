@@ -1,8 +1,15 @@
 import type { SheetDetent, SheetMetrics } from "@/domain/detents";
+import type { FeedBanner } from "@/domain/feedStatus";
+import type { VehicleListRow } from "@/domain/vehicleList";
 import type { HudAlert, HudRoute } from "./types";
 import { useSheetDrag } from "./useSheetDrag";
 import { MobileSheetBody } from "./MobileSheetBody";
 import type { MobileTab } from "./MobileTabBar";
+
+function detentIndex(detent: SheetDetent): number {
+  if (detent === "full") return 2;
+  return detent === "mid" ? 1 : 0;
+}
 
 interface MobileSheetProps {
   detent: SheetDetent;
@@ -13,10 +20,15 @@ interface MobileSheetProps {
   routes: HudRoute[];
   selectedRouteIds: string[];
   vehicleCounts: Record<string, number>;
+  vehicles: VehicleListRow[];
+  selectedVehicleId: string | null;
   alerts: HudAlert[];
+  banners: FeedBanner[];
+  onSelectVehicle: (vehicleId: string) => void;
   onToggleRoute: (routeId: string) => void;
   onClearRoutes: () => void;
   onDismissAlert: (id: string) => void;
+  onSelectStop: (stop: { stopId: string; stopName: string }) => void;
   location: { latitude: number; longitude: number } | null;
 }
 
@@ -43,13 +55,17 @@ export function MobileSheet(props: MobileSheetProps) {
       data-testid="mobile-sheet"
       data-detent={props.detent}
       data-dragging={dragging}
-      aria-label="Nearby transit sheet"
+      aria-label="Transit sheet"
+      role="region"
     >
       <div
         className="hud-sheet-drag shrink-0"
-        role="button"
+        role="slider"
         tabIndex={0}
         aria-label="Resize sheet"
+        aria-valuemin={0}
+        aria-valuemax={2}
+        aria-valuenow={detentIndex(props.detent)}
         aria-valuetext={props.detent}
         data-testid="sheet-handle"
         {...handleProps}
@@ -64,10 +80,15 @@ export function MobileSheet(props: MobileSheetProps) {
         routes={props.routes}
         selectedRouteIds={props.selectedRouteIds}
         vehicleCounts={props.vehicleCounts}
+        vehicles={props.vehicles}
+        selectedVehicleId={props.selectedVehicleId}
         alerts={props.alerts}
+        banners={props.banners}
+        onSelectVehicle={props.onSelectVehicle}
         onToggleRoute={props.onToggleRoute}
         onClearRoutes={props.onClearRoutes}
         onDismissAlert={props.onDismissAlert}
+        onSelectStop={props.onSelectStop}
         location={props.location}
       />
     </section>

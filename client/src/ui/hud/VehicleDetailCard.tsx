@@ -55,7 +55,7 @@ function VehicleCardHeader({
       </div>
       <button
         type="button"
-        className="hud-icon-btn !h-6 !min-w-6 shrink-0"
+        className="hud-icon-btn shrink-0"
         onClick={onClose}
         aria-label={following ? "Stop following vehicle" : "Close vehicle details"}
         data-testid="vehicle-detail-close"
@@ -109,7 +109,7 @@ function VehicleActions({
     <div className="flex gap-1.5">
       <button
         type="button"
-        className="hud-icon-btn flex-1 !h-8 hud-focus"
+        className="hud-icon-btn flex-1 hud-focus"
         aria-pressed={following}
         onClick={onFollow}
         data-testid="vehicle-follow"
@@ -119,7 +119,7 @@ function VehicleActions({
       </button>
       <button
         type="button"
-        className="hud-icon-btn flex-1 !h-8 hud-focus"
+        className="hud-icon-btn flex-1 hud-focus"
         onClick={onWholeLine}
         data-testid="vehicle-whole-line"
       >

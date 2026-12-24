@@ -6,6 +6,8 @@ import { useVehiclePresentation } from "@/hooks/useVehiclePresentation";
 import { useViewportHeight } from "@/hooks/useViewportHeight";
 import { useTrackerDerived } from "@/hooks/useTrackerDerived";
 import { useTrackerController } from "@/hooks/useTrackerController";
+import { useTrackerStatus } from "@/hooks/useTrackerStatus";
+import { useEscapeClear } from "@/hooks/useEscapeClear";
 import { useSearchBox, useSearchHotkey } from "@/hooks/useSearchBox";
 import { useUserLocation } from "@/hooks/use-location";
 import { useTheme } from "@/hooks/use-theme";
@@ -36,6 +38,19 @@ export default function TrackerPage() {
   const derived = useTrackerDerived(data.snapshot, controller.selectedVehicleId, data.routes, assets);
   const search = useSearchBox(data.routes, derived.stopSources);
   useSearchHotkey(searchInputRef);
+  const status = useTrackerStatus({
+    snapshot: data.snapshot,
+    routes: data.routes,
+    assets,
+    freshness: presentation.freshness,
+    hasSnapshot: data.hasSnapshot,
+    selectedVehicleId: controller.selectedVehicleId,
+    selectedDetail: derived.selectedDetail,
+    selectedStop: controller.selectedStop,
+    selectedRouteIds: controller.selectedRouteIds,
+    errors: [data.routesError, data.trafficError],
+  });
+  useEscapeClear(controller.clearSelection);
   const nowMs = useMemo(() => Date.now(), [data.snapshot]);
 
   const handlePick = (selection: SearchSelection) => {
@@ -62,7 +77,7 @@ export default function TrackerPage() {
 
   return (
     <div
-      className="relative h-dvh w-dvh overflow-hidden"
+      className="relative h-dvh w-full overflow-hidden"
       data-testid="tracker-page"
       style={{ background: "var(--hud-map-bg)" }}
     >
@@ -116,6 +131,10 @@ export default function TrackerPage() {
         selectedRouteIds={controller.selectedRouteIds}
         vehicleCounts={derived.vehicleCounts}
         vehicleTotal={derived.vehicleTotal}
+        vehicles={status.vehicleRows}
+        selectedVehicleId={controller.selectedVehicleId}
+        banners={status.banners}
+        announcement={status.announcement}
         freshness={presentation.freshness}
         showCameras={filters.cameras}
         onToggleCameras={() => setFilters((f) => ({ ...f, cameras: !f.cameras }))}
@@ -123,6 +142,8 @@ export default function TrackerPage() {
         onToggleOverview={() => setFilters((f) => ({ ...f, overview: !f.overview }))}
         liveMode={controller.liveMode}
         onToggleLiveMode={controller.toggleLiveMode}
+        onSelectVehicle={controller.selectVehicle}
+        onSelectStop={controller.selectStop}
         onToggleRoute={controller.toggleRoute}
         onClearRoutes={controller.clearRoutes}
         onRecenter={() => mapControls?.recenter()}

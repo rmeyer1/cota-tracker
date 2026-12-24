@@ -36,7 +36,7 @@ export function LayersPopover(props: LayersPopoverProps) {
         <h2 className="hud-text-12 font-semibold">Layers</h2>
         <button
           type="button"
-          className="hud-icon-btn !h-6 !min-w-6"
+          className="hud-icon-btn"
           onClick={props.onClose}
           aria-label="Close layers"
           data-testid="layers-close"

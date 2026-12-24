@@ -50,10 +50,18 @@ export function useTrackerData() {
     connected,
     hasSnapshot,
   } = useVehicleSnapshots(source);
-  const { data: routesData, isLoading: routesLoading } = useQuery<RoutesResponse>({
+  const {
+    data: routesData,
+    isLoading: routesLoading,
+    error: routesError,
+  } = useQuery<RoutesResponse>({
     queryKey: ["/api/routes"],
   });
-  const { data: trafficData, isLoading: trafficLoading } = useQuery<TrafficData>({
+  const {
+    data: trafficData,
+    isLoading: trafficLoading,
+    error: trafficError,
+  } = useQuery<TrafficData>({
     queryKey: ["/api/traffic"],
     refetchInterval: REFETCH_INTERVAL,
   });
@@ -67,9 +75,12 @@ export function useTrackerData() {
       cameras: trafficData?.cameras || [],
       enabled: trafficData?.enabled ?? true,
     },
+    hasSnapshot,
     routesLoading,
+    routesError: routesError ? "Routes could not be loaded." : null,
     vehiclesLoading: !hasSnapshot,
     trafficLoading,
+    trafficError: trafficError ? "Traffic layers could not be loaded." : null,
     vehiclesDataUpdatedAt: updatedAt,
     feedTimeMs,
     staticVersion,
