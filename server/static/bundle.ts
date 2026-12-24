@@ -1,12 +1,12 @@
 import { buildCumulativeDistances } from "./geo";
-import type {
-  RouteShapeEntryV2,
-  ShapeBundleV2,
-  ShapeSeriesV2,
-  TripBundleV2,
-  TripIndexEntryV2,
-} from "./contract";
-import { STATIC_BUNDLE_VERSION } from "./contract";
+import {
+  STATIC_BUNDLE_VERSION,
+  type RouteShapeRefV2,
+  type ShapeBundleV2,
+  type ShapeGeometryV2,
+  type TripBundleV2,
+  type TripEntryV2,
+} from "../../shared/contract";
 import type { ShapePointRow, TripRow } from "./rows";
 
 function groupShapePoints(rows: ShapePointRow[]): Map<string, ShapePointRow[]> {
@@ -19,7 +19,7 @@ function groupShapePoints(rows: ShapePointRow[]): Map<string, ShapePointRow[]> {
   return byShape;
 }
 
-function toShapeSeries(points: ShapePointRow[]): ShapeSeriesV2 {
+function toShapeSeries(points: ShapePointRow[]): ShapeGeometryV2 {
   const sorted = [...points].sort((a, b) => a.sequence - b.sequence);
   const cumM = buildCumulativeDistances(
     sorted.map((p) => ({ lat: p.lat, lon: p.lon, distTraveled: p.distTraveled })),
@@ -31,16 +31,16 @@ function toShapeSeries(points: ShapePointRow[]): ShapeSeriesV2 {
   };
 }
 
-function compareRouteShapes(a: RouteShapeEntryV2, b: RouteShapeEntryV2): number {
+function compareRouteShapes(a: RouteShapeRefV2, b: RouteShapeRefV2): number {
   const byDirection = (a.directionId ?? 2) - (b.directionId ?? 2);
   return byDirection !== 0 ? byDirection : a.shapeId.localeCompare(b.shapeId);
 }
 
-function collectRouteShapes(trips: TripRow[]): Map<string, Map<string, RouteShapeEntryV2>> {
-  const byRoute = new Map<string, Map<string, RouteShapeEntryV2>>();
+function collectRouteShapes(trips: TripRow[]): Map<string, Map<string, RouteShapeRefV2>> {
+  const byRoute = new Map<string, Map<string, RouteShapeRefV2>>();
   for (const trip of trips) {
     if (!trip.shapeId) continue;
-    const entries = byRoute.get(trip.routeId) ?? new Map<string, RouteShapeEntryV2>();
+    const entries = byRoute.get(trip.routeId) ?? new Map<string, RouteShapeRefV2>();
     const key = `${trip.directionId ?? ""}|${trip.shapeId}`;
     if (!entries.has(key)) {
       entries.set(key, { shapeId: trip.shapeId, directionId: trip.directionId });
@@ -53,10 +53,10 @@ function collectRouteShapes(trips: TripRow[]): Map<string, Map<string, RouteShap
 function buildRouteShapes(
   trips: TripRow[],
   routeIds: string[] | undefined,
-): Record<string, RouteShapeEntryV2[]> {
+): Record<string, RouteShapeRefV2[]> {
   const byRoute = collectRouteShapes(trips);
   const allRoutes = new Set<string>([...byRoute.keys(), ...(routeIds ?? [])]);
-  const out: Record<string, RouteShapeEntryV2[]> = {};
+  const out: Record<string, RouteShapeRefV2[]> = {};
   for (const routeId of [...allRoutes].sort()) {
     out[routeId] = [...(byRoute.get(routeId)?.values() ?? [])].sort(compareRouteShapes);
   }
@@ -69,7 +69,7 @@ export function buildShapeBundle(
   staticVersion: string,
   routeIds?: string[],
 ): ShapeBundleV2 {
-  const shapes: Record<string, ShapeSeriesV2> = {};
+  const shapes: Record<string, ShapeGeometryV2> = {};
   const grouped = groupShapePoints(shapeRows);
   for (const shapeId of [...grouped.keys()].sort()) {
     shapes[shapeId] = toShapeSeries(grouped.get(shapeId)!);
@@ -83,7 +83,7 @@ export function buildShapeBundle(
 }
 
 export function buildTripBundle(tripRows: TripRow[], staticVersion: string): TripBundleV2 {
-  const trips: Record<string, TripIndexEntryV2> = {};
+  const trips: Record<string, TripEntryV2> = {};
   for (const row of [...tripRows].sort((a, b) => a.tripId.localeCompare(b.tripId))) {
     trips[row.tripId] = {
       routeId: row.routeId,

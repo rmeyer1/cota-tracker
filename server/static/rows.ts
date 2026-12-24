@@ -1,5 +1,5 @@
 import { parseCsv } from "../gtfs-csv";
-import type { DirectionId } from "./contract";
+import type { DirectionId } from "../../shared/contract";
 
 export interface ShapePointRow {
   shapeId: string;

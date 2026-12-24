@@ -1,9 +1,11 @@
-import type { ShapeBundleV2, TripBundleV2 } from "./contract";
+import type { ShapeBundleV2, TripBundleV2 } from "../../shared/contract";
 
 export interface StaticBundleSet {
   staticVersion: string;
   shapes: ShapeBundleV2;
   trips: TripBundleV2;
+  /** Optional tripId -> served stopIds map from stop_times.txt. */
+  servedStopIdsByTrip?: Record<string, string[]>;
 }
 
 export interface StaticBundleStore {
