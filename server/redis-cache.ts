@@ -1,5 +1,6 @@
 import Redis from "ioredis";
-import { getCachedVehicles, getCachedTripUpdates, getCachedAlerts, VehiclePosition, TripUpdate, ServiceAlert } from "./gtfs-realtime";
+import { getCachedVehicles, getCachedTripUpdates, getCachedAlerts } from "./gtfs-realtime";
+import type { VehiclePosition, TripUpdate, ServiceAlert } from "./gtfs-realtime-types";
 
 // Redis configuration
 const REDIS_URL = process.env.REDIS_URL;
@@ -103,13 +104,14 @@ export function isRedisAvailable(): boolean {
 /**
  * Cache vehicles in Redis
  */
-export async function cacheVehicles(vehicles: VehiclePosition[]): Promise<void> {
+export async function cacheVehicles(vehicles: VehiclePosition[], feedTime?: number): Promise<void> {
   if (!isRedisAvailable()) return;
 
   try {
     const pipeline = redis!.pipeline();
     pipeline.set(CACHE_KEYS.VEHICLES, JSON.stringify(vehicles), "EX", CACHE_TTL);
-    pipeline.set(CACHE_KEYS.LAST_UPDATE, Date.now().toString(), "EX", CACHE_TTL);
+    const lastUpdate = feedTime && feedTime > 0 ? feedTime * 1000 : Date.now();
+    pipeline.set(CACHE_KEYS.LAST_UPDATE, lastUpdate.toString(), "EX", CACHE_TTL);
     await pipeline.exec();
   } catch (err) {
     console.error("[Redis] Error caching vehicles:", err);
@@ -249,7 +251,7 @@ export async function getLastUpdateFromRedis(): Promise<number> {
 /**
  * Publish vehicle update to all subscribers
  */
-export async function publishVehicleUpdate(): Promise<void> {
+export async function publishVehicleUpdate(timestamp: number = Date.now()): Promise<void> {
   if (!isRedisAvailable() || !publisher) return;
 
   try {
@@ -257,7 +259,7 @@ export async function publishVehicleUpdate(): Promise<void> {
       vehicles: getCachedVehicles(),
       tripUpdates: getCachedTripUpdates(),
       alerts: getCachedAlerts(),
-      timestamp: Date.now(),
+      timestamp,
     };
 
     await publisher.publish(REDIS_CHANNEL, JSON.stringify(data));
