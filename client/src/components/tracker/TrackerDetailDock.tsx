@@ -36,7 +36,7 @@ export function TrackerDetailDock(props: TrackerDetailDockProps) {
   if (!props.detail && !props.selectedStop) return null;
   return (
     <div
-      className="fixed z-[980] right-[calc(var(--space-3)+var(--safe-right))] bottom-[calc(var(--hud-sheet-peek-h)+var(--space-3)+var(--safe-bottom))] w-[min(320px,calc(100vw-24px))] md:top-[calc(var(--space-3)+var(--safe-top))] md:bottom-auto md:w-[300px]"
+      className="fixed z-[980] right-[calc(var(--space-3)+var(--safe-right))] bottom-[calc(var(--hud-sheet-peek-h)+var(--space-3)+var(--safe-bottom))] w-[min(320px,calc(100vw-24px))] md:top-[calc(var(--space-3)+var(--safe-top))] md:bottom-auto md:w-[300px] flex min-h-0 flex-col hud-detail-max"
       data-testid="detail-dock"
     >
       {props.detail ? (

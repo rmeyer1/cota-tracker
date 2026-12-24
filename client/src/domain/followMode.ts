@@ -25,6 +25,18 @@ export function isUserGesture(event: FollowGestureEvent | null | undefined): boo
   return Boolean(event?.originalEvent);
 }
 
+export interface CameraView {
+  center: [number, number];
+  zoom: number;
+  pitch: number;
+}
+
+/** Camera state saved before following so exiting can restore the normal view. */
+export interface FollowSavedView {
+  camera: CameraView;
+  durationMs: number;
+}
+
 export function followCameraFor(
   fix: FollowFix,
   currentZoom: number,

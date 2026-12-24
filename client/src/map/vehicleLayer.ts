@@ -104,11 +104,16 @@ export function createVehicleLayer(
   let followStarted = false;
   let frame = 0;
 
-  const follow = createFollowController(map, () => {
-    followId = null;
-    followStarted = false;
-    options.onFollowExit?.();
-  });
+  const reducedMotionRef = { current: false };
+  const follow = createFollowController(
+    map,
+    () => {
+      followId = null;
+      followStarted = false;
+      options.onFollowExit?.();
+    },
+    () => reducedMotionRef.current
+  );
 
   ensureVehicleLayerStyles(map);
   const unbind = bindVehicleLayerInteractions(map, (id) => options.onVehicleClick?.(id));
@@ -153,9 +158,11 @@ export function createVehicleLayer(
     },
     setFollowVehicle(vehicleId) {
       if (followId === vehicleId) return;
+      const exiting = followId !== null && vehicleId === null;
       followId = vehicleId;
       followStarted = false;
-      follow.stop();
+      if (exiting) follow.exit();
+      else follow.stop();
       if (!vehicleId) return;
       const sample = state.samples.get(vehicleId);
       if (sample) {
@@ -167,6 +174,7 @@ export function createVehicleLayer(
       state.engine.setLiveMode(live);
     },
     setReducedMotion(reduced) {
+      reducedMotionRef.current = reduced;
       state.engine.setReducedMotion(reduced);
     },
     ensureStyle() {

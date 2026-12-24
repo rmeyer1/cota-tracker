@@ -19,7 +19,7 @@ export function VehicleDetailCard(props: VehicleDetailCardProps) {
   const { detail } = props;
   return (
     <section
-      className="flex flex-col gap-2 p-3 hud-glass-strong"
+      className="flex min-h-0 flex-col gap-2 p-3 hud-glass-strong"
       aria-label={`Vehicle ${detail.vehicleId} details`}
       data-testid="vehicle-detail-card"
     >
@@ -45,7 +45,7 @@ function VehicleCardHeader({
   onClose: () => void;
 }) {
   return (
-    <header className="flex items-start gap-2">
+    <header className="flex shrink-0 items-start gap-2">
       <RouteBadge label={detail.routeBadge} color={detail.routeColor} />
       <div className="min-w-0 flex-1">
         <p className="hud-text-13 font-semibold truncate" data-testid="vehicle-headsign">
@@ -68,7 +68,7 @@ function VehicleCardHeader({
 
 function VehicleMetaRows({ detail }: { detail: VehicleDetail }) {
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 hud-text-11">
+    <dl className="grid shrink-0 grid-cols-[auto_1fr] gap-x-3 gap-y-1 hud-text-11">
       {detail.nextStop && (
         <MetaRow label="Next stop" value={detail.nextStop.stopName} testId="vehicle-next-stop" />
       )}
@@ -106,7 +106,7 @@ function VehicleActions({
   onWholeLine: () => void;
 }) {
   return (
-    <div className="flex gap-1.5">
+    <div className="flex shrink-0 gap-1.5">
       <button
         type="button"
         className="hud-icon-btn flex-1 hud-focus"
@@ -132,11 +132,13 @@ function VehicleActions({
 
 function NextStopsSection({ rows, nowMs }: { rows: NextStopRow[]; nowMs: number }) {
   return (
-    <div className="min-w-0">
-      <h3 className="hud-text-10 hud-muted font-semibold uppercase tracking-[var(--tracking-label)] mb-1">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <h3 className="hud-text-10 hud-muted font-semibold uppercase tracking-[var(--tracking-label)] mb-1 shrink-0">
         Next stops
       </h3>
-      <NextStopsTimeline rows={rows} nowMs={nowMs} testId="vehicle-next-stops" />
+      <div className="min-h-0 flex-1 overflow-y-auto hud-scroll pr-1">
+        <NextStopsTimeline rows={rows} nowMs={nowMs} testId="vehicle-next-stops" />
+      </div>
     </div>
   );
 }
