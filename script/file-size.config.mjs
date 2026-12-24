@@ -14,7 +14,5 @@ export default {
     "server/routes.ts": { maxLines: 272, issue: "#45" },
     // 310 raw lines / 213 counted. Owning issue: BE-5 #45 (server modularization).
     "server/redis-cache.ts": { maxLines: 213, issue: "#45" },
-    // 432 raw lines / 354 counted. Owning issues: FE-3 #34 (Leaflet -> MapLibre), FE-8 #39 (GPU layer).
-    "client/src/components/BusMap.tsx": { maxLines: 354, issue: "#34, #39" },
   },
 };

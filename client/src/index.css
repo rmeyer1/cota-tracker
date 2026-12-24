@@ -131,17 +131,13 @@
     @apply border-border;
   }
   html {
-@layer base {
-  * {
-    @apply border-border;
-  }
-  html {
     /* iOS Safari: use -webkit-fill-available to fill the full visual viewport
        without accounting for the URL bar (which is overlaid, not part of layout) */
     height: -webkit-fill-available;
     /* Prevent iOS Safari's elastic overscroll at the html root level.
        Child containers handle their own scrolling. */
     overflow: hidden;
+    overscroll-behavior: none;
   }
   body {
     @apply font-sans antialiased bg-background text-foreground;
@@ -150,22 +146,11 @@
     min-height: 100dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: none;
   }
   #root {
     min-height: 100dvh;
   }
-}
-  }
-}
-
-/* Leaflet overrides for dark mode */
-.dark .leaflet-container {
-  background: hsl(215 20% 8%);
-}
-
-.leaflet-container {
-  font-family: var(--font-sans) !important;
-  z-index: 0;
 }
 
 /* Pulse animation for live indicator */
@@ -176,65 +161,6 @@
 
 .animate-pulse-dot {
   animation: pulse-dot 2s ease-in-out infinite;
-}
-
-/* Bus marker pin — SVG miniature bus */
-.bus-marker-pin {
-  cursor: pointer;
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-
-.bus-marker-pin:hover {
-  transform: scale(1.18) translateY(-3px);
-  filter: brightness(1.1);
-  z-index: 2000 !important;
-}
-
-/* Traffic incident markers */
-.traffic-incident-marker {
-  cursor: pointer;
-  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));
-  transition: transform 0.15s ease;
-}
-
-.traffic-incident-marker:hover {
-  transform: scale(1.25);
-  z-index: 1500 !important;
-}
-
-.traffic-incident-marker.road-closed {
-  animation: pulse-dot 2s ease-in-out infinite;
-}
-
-/* User location marker */
-.user-marker {
-  width: 16px;
-  height: 16px;
-  background: hsl(211, 72%, 55%);
-  border: 3px solid white;
-  border-radius: 50%;
-  box-shadow: 0 0 0 4px hsla(211, 72%, 55%, 0.3), 0 2px 8px rgba(0,0,0,0.3);
-}
-
-/* Stop marker */
-.stop-marker {
-  width: 8px;
-  height: 8px;
-  background: white;
-  border: 2px solid hsl(215, 20%, 40%);
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-}
-
-.dark .stop-marker {
-  background: hsl(210, 15%, 20%);
-  border-color: hsl(210, 15%, 50%);
-}
-
-/* Hide default Leaflet attribution styling */
-.leaflet-control-attribution {
-  font-size: 10px !important;
-  opacity: 0.6;
 }
 
 /* Elevation utilities from template */
