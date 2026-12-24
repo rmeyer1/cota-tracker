@@ -1,7 +1,7 @@
 // Vehicle transport endpoints are configurable so the client can run both
 // same-origin (local dev, Render) and split-origin (Vercel frontend + Render API).
 export const VEHICLES_API_PATH = "/api/v2/vehicles";
-export const VEHICLES_WS_PATH = "/ws/vehicles";
+export const VEHICLES_WS_PATH = "/ws/v2/vehicles";
 
 type TransportEnv = Record<string, unknown>;
 

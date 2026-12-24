@@ -121,10 +121,38 @@ class LiveTransport {
   };
 
   private handleVisibility = (hidden: boolean): void => {
-    if (!this.polling) return;
-    if (hidden) this.polling.pause();
-    else this.polling.resume();
+    if (!this.running) return;
+    if (hidden) {
+      this.polling?.pause();
+      this.closeSocket();
+      return;
+    }
+    this.polling?.resume();
+    this.openSocket();
   };
+
+  private openSocket(): void {
+    if (!this.running || this.socket) return;
+    const WebSocketImpl =
+      this.options.WebSocketImpl === undefined
+        ? globalThis.WebSocket
+        : this.options.WebSocketImpl;
+    const wsUrl = this.options.wsUrl ?? deriveVehiclesWsUrl();
+    if (!WebSocketImpl || !wsUrl) return;
+    this.socket = openVehicleSocket(
+      WebSocketImpl,
+      wsUrl,
+      { onMessage: this.handleFrame, onConnection: (c) => this.ingest.setSocketConnected(c) },
+      { clock: this.clock, ...this.options.reconnect }
+    );
+  }
+
+  private closeSocket(): void {
+    if (!this.socket) return;
+    this.socket.close();
+    this.socket = null;
+    this.ingest.setSocketConnected(false);
+  }
 
   private start(): void {
     this.running = true;
@@ -149,27 +177,14 @@ class LiveTransport {
       onNotModified: this.handleNotModified,
       onFailure: this.handlePollFailure,
     });
-    const WebSocketImpl =
-      this.options.WebSocketImpl === undefined
-        ? globalThis.WebSocket
-        : this.options.WebSocketImpl;
-    const wsUrl = this.options.wsUrl ?? deriveVehiclesWsUrl();
-    if (WebSocketImpl && wsUrl) {
-      this.socket = openVehicleSocket(
-        WebSocketImpl,
-        wsUrl,
-        { onMessage: this.handleFrame, onConnection: (c) => this.ingest.setSocketConnected(c) },
-        { clock: this.clock, ...this.options.reconnect }
-      );
-    }
+    if (!startPaused) this.openSocket();
   }
 
   private stop(): void {
     this.running = false;
     this.polling?.stop();
     this.polling = null;
-    this.socket?.close();
-    this.socket = null;
+    this.closeSocket();
     this.detachVisibility?.();
     this.detachVisibility = null;
     this.ingest.setSocketConnected(false);
