@@ -6,6 +6,10 @@ const API_BASE = (typeof import.meta.env !== 'undefined' && import.meta.env.VITE
 // Ensure API_BASE ends with / for proper URL construction
 const API_BASE_URL = API_BASE ? API_BASE.replace(/\/$/, '') : "";
 
+export function apiUrl(path: string): string {
+  return API_BASE_URL ? `${API_BASE_URL}${path}` : path;
+}
+
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;

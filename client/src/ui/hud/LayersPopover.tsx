@@ -10,6 +10,8 @@ interface LayersPopoverProps {
   weatherLoading: boolean;
   showCameras: boolean;
   onToggleCameras: () => void;
+  showOverview: boolean;
+  onToggleOverview: () => void;
   onClose: () => void;
 }
 
@@ -46,6 +48,10 @@ export function LayersPopover(props: LayersPopoverProps) {
           showCameras={props.showCameras}
           onToggleCameras={props.onToggleCameras}
         />
+        <OverviewToggle
+          showOverview={props.showOverview}
+          onToggleOverview={props.onToggleOverview}
+        />
         <div className="flex items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row">
           <span className="hud-text-12">Appearance</span>
           <ThemeToggle showLabel />
@@ -55,6 +61,29 @@ export function LayersPopover(props: LayersPopoverProps) {
         </p>
       </div>
     </section>
+  );
+}
+
+function OverviewToggle({
+  showOverview,
+  onToggleOverview,
+}: {
+  showOverview: boolean;
+  onToggleOverview: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="hud-focus flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row hud-row-hover hud-text-12"
+      onClick={onToggleOverview}
+      aria-pressed={showOverview}
+      data-testid="overview-toggle"
+    >
+      <span>All routes overview</span>
+      <span className={`hud-chip ${showOverview ? "hud-accent" : ""}`}>
+        {showOverview ? "On" : "Off"}
+      </span>
+    </button>
   );
 }
 

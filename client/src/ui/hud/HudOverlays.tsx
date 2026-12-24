@@ -18,6 +18,8 @@ interface HudOverlaysProps {
   weatherLoading: boolean;
   showCameras: boolean;
   onToggleCameras: () => void;
+  showOverview: boolean;
+  onToggleOverview: () => void;
   location: { latitude: number; longitude: number } | null;
 }
 
@@ -46,6 +48,8 @@ export function HudOverlays(props: HudOverlaysProps) {
           weatherLoading={weatherLoading}
           showCameras={showCameras}
           onToggleCameras={onToggleCameras}
+          showOverview={props.showOverview}
+          onToggleOverview={props.onToggleOverview}
           onClose={() => props.onClose("layers")}
         />
       ))}

@@ -17,7 +17,11 @@ describe("route GeoJSON", () => {
     ]);
     expect(result.type).toBe("FeatureCollection");
     expect(result.features).toHaveLength(1);
-    expect(result.features[0].properties).toEqual({ color: "#e31e24" });
+    expect(result.features[0].properties).toEqual({
+      color: "#e31e24",
+      routeId: "001",
+      directionId: null,
+    });
     expect(result.features[0].geometry).toEqual({
       type: "LineString",
       coordinates: [

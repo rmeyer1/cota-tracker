@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useUserLocation } from "@/hooks/use-location";
 import { useTrackerData } from "@/hooks/useTrackerData";
+import { useStaticAssets } from "@/hooks/useStaticAssets";
 import { useSelectedRouteShape } from "@/hooks/useSelectedRouteShape";
 import { useVehiclePresentation } from "@/hooks/useVehiclePresentation";
 import { useViewportHeight } from "@/hooks/useViewportHeight";
@@ -14,9 +15,11 @@ export default function TrackerPage() {
   const viewportHeight = useViewportHeight();
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [showCameras, setShowCameras] = useState(false);
+  const [showOverview, setShowOverview] = useState(false);
   const [mapControls, setMapControls] = useState<any>(null);
   const data = useTrackerData();
-  const shapes = useSelectedRouteShape(selectedRouteId, data.routes);
+  const assets = useStaticAssets(data.staticVersion);
+  const layers = useSelectedRouteShape(selectedRouteId, data.routes, assets, showOverview);
   const presentation = useVehiclePresentation(
     data.vehicles, data.routes, data.feedTimeMs, data.freshness
   );
@@ -29,7 +32,9 @@ export default function TrackerPage() {
     >
       <TrackerMapSection
         vehicles={data.vehicles}
-        routeShapes={shapes}
+        routeShapes={layers.shapes}
+        overviewShapes={layers.overview}
+        routeStops={layers.stops}
         userLocation={location}
         selectedRouteId={selectedRouteId}
         theme={theme}
@@ -49,6 +54,8 @@ export default function TrackerPage() {
         freshness={presentation.freshness}
         showCameras={showCameras}
         onToggleCameras={() => setShowCameras((v) => !v)}
+        showOverview={showOverview}
+        onToggleOverview={() => setShowOverview((v) => !v)}
         onSelectRoute={setSelectedRouteId}
         onRecenter={() => mapControls?.recenter()}
         location={location}

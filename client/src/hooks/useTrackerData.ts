@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { TrafficIncident, TrafficCamera } from "@/components/BusMap";
 import { createSourceForLocation, type VehicleSource } from "@/transport";
+import { fixtureRouteList } from "@/transport/fixtureRoutes";
 import { useVehicleSnapshots } from "./useVehicleSnapshots";
 
 export interface Route {
@@ -39,7 +40,7 @@ export function useTrackerData() {
       live: { pollMs: VEHICLE_POLL_INTERVAL },
     })
   );
-  const { vehicles, updatedAt, feedTimeMs, freshness, connected, hasSnapshot } =
+  const { vehicles, updatedAt, feedTimeMs, staticVersion, freshness, connected, hasSnapshot } =
     useVehicleSnapshots(source);
   const { data: routesData, isLoading: routesLoading } = useQuery<RoutesResponse>({
     queryKey: ["/api/routes"],
@@ -50,7 +51,7 @@ export function useTrackerData() {
   });
 
   return {
-    routes: routesData?.routes || [],
+    routes: routesData?.routes ?? (routesLoading ? [] : fixtureRouteList),
     vehicles,
     traffic: {
       incidents: trafficData?.incidents || [],
@@ -62,6 +63,7 @@ export function useTrackerData() {
     trafficLoading,
     vehiclesDataUpdatedAt: updatedAt,
     feedTimeMs,
+    staticVersion,
     freshness,
     wsConnected: connected,
   };

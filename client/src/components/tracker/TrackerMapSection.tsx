@@ -1,5 +1,11 @@
 import { useState } from "react";
-import type { MapControls, TrafficIncident, TrafficCamera, RouteShape } from "@/components/BusMap";
+import type {
+  MapControls,
+  RouteShape,
+  RouteStopPoint,
+  TrafficCamera,
+  TrafficIncident,
+} from "@/components/BusMap";
 import BusMap from "@/components/BusMap";
 import { TrackerLoadingState } from "./TrackerLoadingState";
 
@@ -24,6 +30,8 @@ export interface UserLocation {
 interface Props {
   vehicles: VehicleForMap[];
   routeShapes: RouteShape[];
+  overviewShapes: RouteShape[];
+  routeStops: RouteStopPoint[];
   userLocation: UserLocation | null;
   selectedRouteId: string | null;
   theme: "light" | "dark";
@@ -40,6 +48,8 @@ interface Props {
 export function TrackerMapSection({
   vehicles,
   routeShapes,
+  overviewShapes,
+  routeStops,
   userLocation,
   selectedRouteId,
   theme,
@@ -62,6 +72,8 @@ export function TrackerMapSection({
         <BusMap
           vehicles={vehicles}
           routeShapes={routeShapes}
+          overviewShapes={overviewShapes}
+          routeStops={routeStops}
           userLocation={userLocation}
           selectedRouteId={selectedRouteId}
           theme={theme}

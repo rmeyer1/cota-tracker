@@ -30,7 +30,16 @@ export interface RouteShape {
   routeId: string;
   routeColor: string;
   routeName: string;
+  shapeId?: string;
+  directionId?: number | null;
   points: { lat: number; lon: number }[];
+}
+
+export interface RouteStopPoint {
+  stopId: string;
+  stopName: string;
+  lat: number;
+  lon: number;
 }
 
 export interface TrafficIncident {
@@ -63,6 +72,8 @@ export interface TrafficCamera {
 export interface BusMapProps {
   vehicles: MapVehicle[];
   routeShapes: RouteShape[];
+  overviewShapes?: RouteShape[];
+  routeStops?: RouteStopPoint[];
   userLocation: UserLocation | null;
   selectedRouteId: string | null;
   onVehicleClick?: (vehicle: MapVehicle) => void;

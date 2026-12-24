@@ -13,6 +13,8 @@ interface HudShellProps {
   freshness: Freshness | null;
   showCameras: boolean;
   onToggleCameras: () => void;
+  showOverview: boolean;
+  onToggleOverview: () => void;
   onSelectRoute: (routeId: string | null) => void;
   onRecenter: () => void;
   location: { latitude: number; longitude: number } | null;
@@ -52,6 +54,8 @@ export function HudShell(props: HudShellProps) {
         weatherLoading={weatherLoading}
         showCameras={props.showCameras}
         onToggleCameras={props.onToggleCameras}
+        showOverview={props.showOverview}
+        onToggleOverview={props.onToggleOverview}
         location={props.location}
       />
       <MobileHud
