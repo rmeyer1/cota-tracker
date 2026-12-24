@@ -9,6 +9,7 @@ import { useTrackerController } from "@/hooks/useTrackerController";
 import { useSearchBox, useSearchHotkey } from "@/hooks/useSearchBox";
 import { useUserLocation } from "@/hooks/use-location";
 import { useTheme } from "@/hooks/use-theme";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { TrackerMapSection } from "@/components/tracker/TrackerMapSection";
 import { TrackerDetailDock } from "@/components/tracker/TrackerDetailDock";
 import { HudShell } from "@/ui/hud/HudShell";
@@ -22,6 +23,7 @@ const PLACE_ZOOM = 14.5;
 export default function TrackerPage() {
   const { location } = useUserLocation();
   const { theme } = useTheme();
+  const reducedMotion = useReducedMotion();
   const viewportHeight = useViewportHeight();
   const [filters, setFilters] = useState({ cameras: false, overview: false });
   const [mapControls, setMapControls] = useState<MapControls | null>(null);
@@ -75,6 +77,7 @@ export default function TrackerPage() {
         selectedVehicleId={controller.selectedVehicleId}
         followVehicleId={controller.followVehicleId}
         liveMode={controller.liveMode}
+        reducedMotion={reducedMotion}
         theme={theme}
         routeColorMap={presentation.routeColorMap}
         trafficIncidents={data.traffic.incidents}

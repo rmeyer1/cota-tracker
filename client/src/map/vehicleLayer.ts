@@ -40,6 +40,7 @@ export interface VehicleLayer {
   setPresentation(state: VehiclePresentationState): void;
   setFollowVehicle(vehicleId: string | null): void;
   setLiveMode(live: boolean): void;
+  setReducedMotion(reduced: boolean): void;
   ensureStyle(): void;
   destroy(): void;
 }
@@ -164,6 +165,9 @@ export function createVehicleLayer(
     },
     setLiveMode(live) {
       state.engine.setLiveMode(live);
+    },
+    setReducedMotion(reduced) {
+      state.engine.setReducedMotion(reduced);
     },
     ensureStyle() {
       ensureVehicleLayerStyles(map);

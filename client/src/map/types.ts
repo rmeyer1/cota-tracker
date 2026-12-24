@@ -69,6 +69,7 @@ export interface BusMapProps {
   selectedVehicleId: string | null;
   followVehicleId: string | null;
   liveMode: boolean;
+  reducedMotion?: boolean;
   onVehicleClick?: (vehicleId: string) => void;
   onFollowExit?: () => void;
   onStopClick?: (stop: { stopId: string; stopName: string }) => void;

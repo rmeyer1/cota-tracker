@@ -26,6 +26,7 @@ interface Props {
   selectedVehicleId: string | null;
   followVehicleId: string | null;
   liveMode: boolean;
+  reducedMotion: boolean;
   theme: "light" | "dark";
   routeColorMap: Map<string, string>;
   trafficIncidents: TrafficIncident[];
@@ -50,6 +51,7 @@ export function TrackerMapSection({
   selectedVehicleId,
   followVehicleId,
   liveMode,
+  reducedMotion,
   theme,
   routeColorMap,
   trafficIncidents,
@@ -80,6 +82,7 @@ export function TrackerMapSection({
           selectedVehicleId={selectedVehicleId}
           followVehicleId={followVehicleId}
           liveMode={liveMode}
+          reducedMotion={reducedMotion}
           theme={theme}
           routeColorMap={routeColorMap}
           onVehicleClick={onVehicleClick}

@@ -19,13 +19,14 @@
   body {
     @apply font-sans antialiased bg-background text-foreground;
     /* 100dvh = dynamic viewport height; excludes the URL bar when visible. */
-    min-height: 100dvh;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    height: 100dvh;
+    margin: 0;
+    overflow: hidden;
     overscroll-behavior-y: none;
   }
   #root {
-    min-height: 100dvh;
+    height: 100dvh;
+    overflow: hidden;
   }
 }
 

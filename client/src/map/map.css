@@ -171,3 +171,11 @@
   font-size: 12px;
   color: #3b82f6;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .traffic-incident-marker,
+  .traffic-incident-marker.road-closed {
+    transition: none;
+    animation: none;
+  }
+}

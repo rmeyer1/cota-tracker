@@ -13,6 +13,7 @@ export interface VehicleLayerInput {
   selectedVehicleId: string | null;
   followVehicleId: string | null;
   liveMode: boolean;
+  reducedMotion?: boolean;
   onVehicleClick?: (vehicleId: string) => void;
   onFollowExit?: () => void;
 }
@@ -83,4 +84,8 @@ export function useVehicleMarkers(
   useEffect(() => {
     layerRef.current?.setLiveMode(input.liveMode);
   }, [input.liveMode]);
+
+  useEffect(() => {
+    layerRef.current?.setReducedMotion(Boolean(input.reducedMotion));
+  }, [input.reducedMotion]);
 }
