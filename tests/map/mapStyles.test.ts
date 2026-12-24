@@ -22,14 +22,15 @@ describe("map style configuration", () => {
     expect(getMapStyleUrl("light", {})).toBe(CARTO_STYLE_URLS.light);
   });
 
-  it("appends the CARTO api_key query parameter when configured", () => {
+  it("appends the CARTO key query parameter when configured", () => {
     const url = buildMapStyleUrl("dark", " test-key ");
-    expect(url).toBe(`${CARTO_STYLE_URLS.dark}?api_key=test-key`);
+    expect(url).toBe(`${CARTO_STYLE_URLS.dark}?key=test-key`);
+    expect(url).not.toContain("api_key=");
   });
 
   it("encodes special characters in the API key", () => {
     expect(buildMapStyleUrl("light", "a+b/c=")).toBe(
-      `${CARTO_STYLE_URLS.light}?api_key=a%2Bb%2Fc%3D`
+      `${CARTO_STYLE_URLS.light}?key=a%2Bb%2Fc%3D`
     );
   });
 
@@ -38,7 +39,7 @@ describe("map style configuration", () => {
     expect(readCartoApiKey({ VITE_CARTO_API_KEY: 123 })).toBe("");
     expect(readCartoApiKey({})).toBe("");
     expect(getMapStyleUrl("dark", { VITE_CARTO_API_KEY: "env-key" })).toBe(
-      `${CARTO_STYLE_URLS.dark}?api_key=env-key`
+      `${CARTO_STYLE_URLS.dark}?key=env-key`
     );
   });
 });

@@ -22,7 +22,7 @@ export function readCartoApiKey(env: MapEnv = runtimeEnv()): string {
 export function buildMapStyleUrl(theme: MapTheme, apiKey: string): string {
   const base = CARTO_STYLE_URLS[theme];
   const key = apiKey.trim();
-  return key ? `${base}?api_key=${encodeURIComponent(key)}` : base;
+  return key ? `${base}?key=${encodeURIComponent(key)}` : base;
 }
 
 export function getMapStyleUrl(theme: MapTheme, env: MapEnv = runtimeEnv()): string {

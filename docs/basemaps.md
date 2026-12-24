@@ -9,7 +9,7 @@ vector basemaps:
 | dark | Dark Matter | `https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json` |
 
 Both style URLs live in `client/src/config/mapStyles.ts`. When a key is configured the
-module appends `?api_key=<key>` to the style URL, and CARTO rewrites the style's tile,
+module appends `?key=<key>` to the style URL, and CARTO rewrites the style's tile,
 glyph and sprite URLs to carry the key. Without a key the map falls back to the
 unauthenticated style URLs so local development still runs (CARTO may show its
 watermark until a key is supplied).
