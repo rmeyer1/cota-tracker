@@ -7,10 +7,5 @@
 export default {
   hardCap: 300,
   warnThreshold: 200,
-  allowlist: {
-    // 349 raw lines / 272 counted. Owning issue: BE-5 #45 (split routes into delivery modules).
-    "server/routes.ts": { maxLines: 272, issue: "#45" },
-    // 310 raw lines / 213 counted. Owning issue: BE-5 #45 (server modularization).
-    "server/redis-cache.ts": { maxLines: 213, issue: "#45" },
-  },
+  allowlist: {},
 };

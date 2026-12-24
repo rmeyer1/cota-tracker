@@ -37,6 +37,13 @@ module.exports = {
       to: { path: "^client/src/(app|transport|map|ui)/" },
     },
     {
+      name: "delivery-ingest-via-cache",
+      comment: "server/delivery/ reaches server/ingest/ only through server/cache/.",
+      severity: "error",
+      from: { path: "^server/delivery/" },
+      to: { path: "^server/ingest/" },
+    },
+    {
       name: "no-circular",
       // Existing server/gtfs-realtime.ts <-> server/redis-cache.ts cycle is owned by BE-5 (#45).
       comment: "Circular dependencies break module boundaries.",

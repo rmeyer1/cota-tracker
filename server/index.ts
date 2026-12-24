@@ -10,6 +10,7 @@ import { startStaticSubsystem } from "./static/startup";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import { installRequestGuards, installErrorHandler, log } from "./http-guard";
+import { installCompression } from "./http-compression";
 
 export { log };
 
@@ -26,6 +27,7 @@ app.use(cors({
   methods: ["GET", "POST", "OPTIONS"],
   credentials: false
 }));
+installCompression(app);
 
 declare module "http" {
   interface IncomingMessage {
