@@ -3,6 +3,7 @@ import type { MapLibreMap } from "maplibre-gl";
 import type { MapTheme } from "@/config/mapStyles";
 import { applyMapTheme, createMap } from "./createMap";
 import { createCameraControls } from "./cameraControls";
+import { attachTestMap } from "./testBridge";
 import type { MapControls, UserLocation } from "./types";
 
 export interface MapLifecycleOptions {
@@ -38,6 +39,7 @@ function initMap(
     theme: refs.theme.current,
     userLocation: refs.user.current,
   });
+  attachTestMap(map);
   const handleStyleLoading = () => {
     refs.styleReady.current = false;
   };
