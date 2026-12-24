@@ -12,7 +12,7 @@ import { registerStatusRoute } from "./status";
 import { registerRealtimeRoutes, registerAuxiliaryRoutes } from "./delivery/realtimeRoutes";
 import { registerStaticRoutes } from "./delivery/staticRoutes";
 import { registerEtaRoutes } from "./delivery/etaRoutes";
-import { initializeGtfs } from "./delivery/startup";
+import { initializeGtfs } from "./startup";
 
 export async function registerRoutes(server: Server, app: Express) {
   await initRedis();
@@ -24,7 +24,7 @@ export async function registerRoutes(server: Server, app: Express) {
   initWebSocket(server);
   setVehicleSnapshotSource(getVehicleSnapshot);
 
-  await initializeGtfs();
+  void initializeGtfs();
   startWeatherPolling();
   startTrafficPolling();
 

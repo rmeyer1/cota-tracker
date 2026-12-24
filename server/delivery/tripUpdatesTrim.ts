@@ -18,7 +18,7 @@ function sortBySequence(updates: StopTimeUpdate[]): StopTimeUpdate[] {
 
 /**
  * Filters legacy trip updates by route or trip. Route-filtered responses keep
- * the first 50 stops per trip in stop order so each stops array stays small;
+ * the first 20 stops per trip in stop order so each stops array stays small;
  * trip-filtered and unfiltered requests are returned unchanged.
  */
 export function filterLegacyTripUpdates(

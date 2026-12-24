@@ -1,6 +1,10 @@
 import type { Express } from "express";
-import { getCachedTripUpdates, getCachedVehicles, getLastFetchTime } from "../cache/liveState";
-import { getCachedAlerts } from "../cache/liveState";
+import {
+  getCachedAlerts,
+  getCachedTripUpdates,
+  getCachedVehicles,
+  getLastFetchTime,
+} from "../cache/liveState";
 import { getCachedTraffic } from "../traffic";
 import { getCachedWeather } from "../weather";
 import { getClientCount, isWebSocketAvailable } from "../websocket";

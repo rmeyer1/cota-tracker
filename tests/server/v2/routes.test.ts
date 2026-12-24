@@ -81,3 +81,42 @@ describe("GET /api/v2/trip-updates", () => {
     server.close();
   });
 });
+
+
+describe("v2 conditional GET and cache headers", () => {
+  it("returns 304 for unchanged trip-updates and filtered feeds carry cache headers", async () => {
+    const { server, url } = await serve();
+    const first = await fetch(`${url}/api/v2/trip-updates?routeId=001`);
+    expect(first.status).toBe(200);
+    expect(first.headers.get("cache-control")).toContain("s-maxage=15");
+    expect(first.headers.get("cache-control")).toContain("stale-while-revalidate=30");
+    const etag = first.headers.get("etag");
+    expect(etag).toBe('W/"delays-2026-JAN-1798100929-r001"');
+    const cached = await fetch(`${url}/api/v2/trip-updates?routeId=001`, {
+      headers: { "If-None-Match": String(etag) },
+    });
+    expect(cached.status).toBe(304);
+    expect(await cached.text()).toBe("");
+    const differentFilter = await fetch(`${url}/api/v2/trip-updates?routeId=002`, {
+      headers: { "If-None-Match": String(etag) },
+    });
+    expect(differentFilter.status).toBe(200);
+    server.close();
+  });
+
+  it("adds ETag and Cache-Control to /api/v2/eta", async () => {
+    const { server, url } = await serve({
+      served: { T1: ["STOP_A", "STOP_B"], T2: ["STOP_A"] },
+    });
+    const first = await fetch(`${url}/api/v2/eta?stopId=STOP_B`);
+    expect(first.status).toBe(200);
+    expect(first.headers.get("cache-control")).toContain("s-maxage=15");
+    expect(first.headers.get("cache-control")).toContain("stale-while-revalidate=30");
+    expect(first.headers.get("etag")).toBe('W/"eta-2026-JAN-1798105099-STOP_B"');
+    const cached = await fetch(`${url}/api/v2/eta?stopId=STOP_B`, {
+      headers: { "If-None-Match": String(first.headers.get("etag")) },
+    });
+    expect(cached.status).toBe(304);
+    server.close();
+  });
+});

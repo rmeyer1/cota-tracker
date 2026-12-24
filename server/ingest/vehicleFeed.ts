@@ -4,7 +4,7 @@ import {
   isRedisAvailable,
 } from "../redis-cache";
 import { broadcastVehicleUpdate } from "../websocket";
-import { createFeedCache, readFeedTime } from "../cache/feedCache";
+import { createFeedCache } from "../cache/feedCache";
 import { createFeedPoller } from "../cache/feedPoller";
 import { acceptVehicleFeed, getCachedVehicles } from "../cache/liveState";
 import { decodeVehicleFeed } from "../gtfs-realtime-decoders";
@@ -48,4 +48,3 @@ export async function fetchVehiclePositions(): Promise<VehiclePosition[]> {
   return getCachedVehicles();
 }
 
-export { vehicleFeedCache, readFeedTime };

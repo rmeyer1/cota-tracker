@@ -1,6 +1,6 @@
-import { storage } from "../storage";
-import { downloadAndLoadGtfs } from "../gtfs-loader";
-import { startPolling } from "../ingest/polling";
+import { storage } from "./storage";
+import { downloadAndLoadGtfs } from "./gtfs-loader";
+import { startPolling } from "./ingest/polling";
 
 /** Ensures static GTFS is loaded and starts real-time polling. */
 export async function initializeGtfs(): Promise<void> {

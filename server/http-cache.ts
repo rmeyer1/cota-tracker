@@ -41,6 +41,7 @@ export function sendCachedJson(
   body: unknown,
   options: CachedJsonOptions = {},
 ): void {
+  if (res.headersSent || res.writableEnded) return;
   const payload = JSON.stringify(body);
   const etag = options.etag ?? contentEtag(payload);
   res.setHeader("Cache-Control", options.cacheControl ?? SNAPSHOT_CACHE_CONTROL);
@@ -49,5 +50,5 @@ export function sendCachedJson(
     res.status(304).end();
     return;
   }
-  res.type("application/json").send(payload);
+  res.set("Content-Type", "application/json; charset=utf-8").send(payload);
 }

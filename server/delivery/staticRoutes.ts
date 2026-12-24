@@ -55,10 +55,6 @@ function handleStopsList(app: Express): void {
   });
 }
 
-function handleStops(app: Express): void {
-  handleStopsList(app);
-}
-
 /** Static GTFS reads from Postgres. Cached at the edge like other snapshots. */
 export function registerStaticRoutes(app: Express): void {
   app.get("/api/routes", async (req, res) => {
@@ -66,5 +62,5 @@ export function registerStaticRoutes(app: Express): void {
     sendCachedJson(req, res, { routes });
   });
   handleRoute(app);
-  handleStops(app);
+  handleStopsList(app);
 }
