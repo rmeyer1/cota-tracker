@@ -15,7 +15,7 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { TrackerMapSection } from "@/components/tracker/TrackerMapSection";
 import { TrackerDetailDock } from "@/components/tracker/TrackerDetailDock";
 import { HudShell } from "@/ui/hud/HudShell";
-import { DesktopSearch, MobileSearch } from "@/ui/hud/GlobalSearch";
+import { GlobalSearch } from "@/ui/hud/GlobalSearch";
 import type { SearchSelection } from "@/ui/hud/SearchResults";
 import type { MapControls } from "@/map/types";
 
@@ -107,8 +107,7 @@ export default function TrackerPage() {
           controller.setMapControls(controls);
         }}
       />
-      <DesktopSearch {...searchProps} />
-      <MobileSearch {...searchProps} />
+      <GlobalSearch {...searchProps} />
       <TrackerDetailDock
         detail={derived.selectedDetail}
         following={Boolean(controller.followVehicleId)}

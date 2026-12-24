@@ -55,6 +55,7 @@ export function HudShell(props: HudShellProps) {
 
   return (
     <>
+      <SelectionAnnouncer message={props.announcement} />
       <DesktopHud
         {...shared}
         vehicleTotal={props.vehicleTotal}
