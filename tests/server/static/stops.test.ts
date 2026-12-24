@@ -3,10 +3,10 @@ import { buildStopBundle, parseStopRows } from "../../../server/static/stops";
 import { stopBundleV2Schema } from "../../../shared/contract";
 
 const stopCsv = [
-  "stop_id,stop_name,stop_lat,stop_lon",
-  "S1,Main St & High St,39.96,-83.0",
-  "S2,Main St & 5th Ave,39.97,-83.01",
-  "S3,Unused Stop,40.0,-82.9",
+  "stop_id,stop_code,stop_name,stop_lat,stop_lon",
+  "S1,101,Main St & High St,39.96,-83.0",
+  "S2,102,Main St & 5th Ave,39.97,-83.01",
+  "S3,,Unused Stop,40.0,-82.9",
 ].join("\n");
 
 const tripRows = [
@@ -20,9 +20,9 @@ describe("buildStopBundle", () => {
 
   it("parses valid stops and keeps their names", () => {
     expect(stops).toEqual([
-      { stopId: "S1", stopName: "Main St & High St", lat: 39.96, lon: -83.0 },
-      { stopId: "S2", stopName: "Main St & 5th Ave", lat: 39.97, lon: -83.01 },
-      { stopId: "S3", stopName: "Unused Stop", lat: 40.0, lon: -82.9 },
+      { stopId: "S1", stopName: "Main St & High St", lat: 39.96, lon: -83.0, stopCode: "101" },
+      { stopId: "S2", stopName: "Main St & 5th Ave", lat: 39.97, lon: -83.01, stopCode: "102" },
+      { stopId: "S3", stopName: "Unused Stop", lat: 40.0, lon: -82.9, stopCode: null },
     ]);
   });
 

@@ -88,6 +88,8 @@ function makeStore(servedStopIdsByTrip?: Record<string, string[]>) {
     staticVersion: "2026-JAN",
     shapes: { v: 2, staticVersion: "2026-JAN", shapes: {}, routeShapes: {} },
     trips: { v: 2, staticVersion: "2026-JAN", trips: tripIndex },
+    routesCatalog: {},
+    stopsIndex: {},
     servedStopIdsByTrip,
   });
   return store;
