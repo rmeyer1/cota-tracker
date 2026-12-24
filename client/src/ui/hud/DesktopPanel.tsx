@@ -167,7 +167,7 @@ function PanelAlerts({
     <div className="min-h-0 flex-1 overflow-y-auto hud-scroll pr-1">
       <button
         type="button"
-        className="hud-focus flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row hud-row-hover hud-text-12 mb-2"
+        className="hud-focus hud-touch flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row hud-row-hover hud-text-12 mb-2"
         onClick={onToggle}
         aria-expanded={open}
         data-testid="alerts-summary-toggle"

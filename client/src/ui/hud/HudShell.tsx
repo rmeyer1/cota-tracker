@@ -37,6 +37,14 @@ interface HudShellProps {
 export function HudShell(props: HudShellProps) {
   const { alerts, dismiss, weather, weatherLoading, metrics, state, update, toggle } =
     useHudController(props.viewportHeight);
+  const selectVehicle = (vehicleId: string) => {
+    update({ detent: "peek" });
+    props.onSelectVehicle(vehicleId);
+  };
+  const selectStop = (stop: { stopId: string; stopName: string }) => {
+    update({ detent: "peek" });
+    props.onSelectStop(stop);
+  };
   const shared = {
     routes: props.routes,
     selectedRouteIds: props.selectedRouteIds,
@@ -49,8 +57,8 @@ export function HudShell(props: HudShellProps) {
     onToggleRoute: props.onToggleRoute,
     onClearRoutes: props.onClearRoutes,
     onDismissAlert: dismiss,
-    onSelectVehicle: props.onSelectVehicle,
-    onSelectStop: props.onSelectStop,
+    onSelectVehicle: selectVehicle,
+    onSelectStop: selectStop,
   };
 
   return (

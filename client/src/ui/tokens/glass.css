@@ -101,30 +101,3 @@
   }
 }
 
-/* Touch ergonomics: coarse pointers get at least 44x44 px hit areas. */
-@media (pointer: coarse) {
-  .hud-icon-btn,
-  .hud-tab,
-  .hud-input,
-  .hud-touch {
-    min-height: var(--touch-min);
-    min-width: var(--touch-min);
-  }
-
-  .hud-icon-btn {
-    height: var(--touch-min);
-    padding: 0 var(--space-2);
-  }
-
-  .hud-tab {
-    height: var(--touch-min);
-  }
-
-  .hud-input {
-    height: var(--touch-min);
-  }
-
-  .hud-sheet-handle-zone {
-    min-height: var(--touch-min);
-  }
-}

@@ -68,7 +68,7 @@ function NearbyStopCard({
       {onSelectStop ? (
         <button
           type="button"
-          className="hud-focus hud-tap w-full rounded-[var(--r-sm)] text-left"
+          className="hud-focus hud-touch w-full rounded-[var(--r-sm)] text-left"
           onClick={() =>
             onSelectStop({ stopId: result.stop.stopId, stopName: result.stop.stopName })
           }

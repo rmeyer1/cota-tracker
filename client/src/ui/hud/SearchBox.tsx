@@ -74,7 +74,7 @@ export function SearchBox({ query, groups, inputRef, onQueryChange, onPick }: Se
         {open && (
           <button
             type="button"
-            className="hud-icon-btn hud-tap absolute right-1.5 top-1/2 -translate-y-1/2"
+            className="hud-icon-btn hud-touch absolute right-1.5 top-1/2 -translate-y-1/2"
             onClick={() => onQueryChange("")}
             aria-label="Clear search"
             data-testid="search-clear"

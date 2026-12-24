@@ -35,8 +35,10 @@
   50% { opacity: 0.6; transform: scale(1.3); }
 }
 
-.animate-pulse-dot {
-  animation: pulse-dot 2s ease-in-out infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .animate-pulse-dot {
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
 }
 
 /* Elevation utilities from template */

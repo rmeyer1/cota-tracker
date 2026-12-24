@@ -50,7 +50,7 @@ function VehicleRow({
       aria-label={label}
       onClick={onSelect}
       data-testid={`vehicle-list-item-${vehicle.vehicleId}`}
-      className={`hud-focus hud-tap flex w-full items-center gap-2 rounded-[var(--r-sm)] p-2 text-left hud-text-12 hud-row hud-row-hover ${
+      className={`hud-focus hud-touch flex w-full items-center gap-2 rounded-[var(--r-sm)] p-2 text-left hud-text-12 hud-row hud-row-hover ${
         selected ? "hud-row-selected" : ""
       }`}
     >

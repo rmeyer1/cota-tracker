@@ -67,6 +67,7 @@ export function MobileSheet(props: MobileSheetProps) {
         aria-valuemax={2}
         aria-valuenow={detentIndex(props.detent)}
         aria-valuetext={props.detent}
+        aria-orientation="vertical"
         data-testid="sheet-handle"
         {...handleProps}
       >

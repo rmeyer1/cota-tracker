@@ -74,27 +74,27 @@ export function TrackerMapSection({
       ) : (
         <Suspense fallback={<TrackerLoadingState vehicleCount={snapshot?.vehicles.length ?? 0} />}>
           <BusMap
-          snapshot={snapshot}
-          shapesBundle={shapesBundle}
-          routeShapes={routeShapes}
-          overviewShapes={overviewShapes}
-          routeStops={routeStops}
-          userLocation={userLocation}
-          selectedRouteIds={selectedRouteIds}
-          selectedVehicleId={selectedVehicleId}
-          followVehicleId={followVehicleId}
-          liveMode={liveMode}
-          reducedMotion={reducedMotion}
-          theme={theme}
-          routeColorMap={routeColorMap}
-          onVehicleClick={onVehicleClick}
-          onFollowExit={onFollowExit}
-          onStopClick={onStopClick}
-          onMapReady={(controls) => {
-            setMapControls(controls);
-            onMapReady(controls);
-          }}
-          trafficIncidents={trafficIncidents}
+            snapshot={snapshot}
+            shapesBundle={shapesBundle}
+            routeShapes={routeShapes}
+            overviewShapes={overviewShapes}
+            routeStops={routeStops}
+            userLocation={userLocation}
+            selectedRouteIds={selectedRouteIds}
+            selectedVehicleId={selectedVehicleId}
+            followVehicleId={followVehicleId}
+            liveMode={liveMode}
+            reducedMotion={reducedMotion}
+            theme={theme}
+            routeColorMap={routeColorMap}
+            onVehicleClick={onVehicleClick}
+            onFollowExit={onFollowExit}
+            onStopClick={onStopClick}
+            onMapReady={(controls) => {
+              setMapControls(controls);
+              onMapReady(controls);
+            }}
+            trafficIncidents={trafficIncidents}
             trafficCameras={trafficCameras}
             showCameras={showCameras}
           />

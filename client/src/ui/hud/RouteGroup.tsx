@@ -57,8 +57,9 @@ function RouteButton({
     <button
       type="button"
       onClick={() => onToggleRoute(route.routeId)}
-      className={`hud-focus rounded-[var(--r-badge)] ${dim ? "opacity-60" : ""}`}
+      className={`hud-focus hud-touch inline-flex items-center rounded-[var(--r-badge)] ${dim ? "opacity-60" : ""}`}
       aria-pressed={selected}
+      aria-label={`Route ${route.routeShortName} ${route.routeLongName}, ${count} buses`}
       title={`${route.routeLongName} (${count} buses)`}
       data-testid={`route-btn-${route.routeId}`}
     >

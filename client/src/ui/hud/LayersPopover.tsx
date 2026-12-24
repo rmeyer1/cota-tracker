@@ -77,7 +77,7 @@ function PlaybackToggle({
   return (
     <button
       type="button"
-      className="hud-focus flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row hud-row-hover hud-text-12"
+      className="hud-focus hud-touch flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row hud-row-hover hud-text-12"
       onClick={onToggleLiveMode}
       aria-pressed={liveMode}
       data-testid="live-mode-toggle"
@@ -100,7 +100,7 @@ function OverviewToggle({
   return (
     <button
       type="button"
-      className="hud-focus flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row hud-row-hover hud-text-12"
+      className="hud-focus hud-touch flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row hud-row-hover hud-text-12"
       onClick={onToggleOverview}
       aria-pressed={showOverview}
       data-testid="overview-toggle"
@@ -123,7 +123,7 @@ function CameraToggle({
   return (
     <button
       type="button"
-      className="hud-focus flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row hud-row-hover hud-text-12"
+      className="hud-focus hud-touch flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] p-2 hud-row hud-row-hover hud-text-12"
       onClick={onToggleCameras}
       aria-pressed={showCameras}
       data-testid="cameras-toggle"

@@ -29,7 +29,7 @@ export function SearchResults({ groups, items, activeId, onPick }: SearchResults
       id="search-results-list"
       role="listbox"
       aria-label="Search results"
-      className="min-h-0 flex-1 overflow-y-auto hud-scroll pr-1 space-y-3"
+      className="min-h-0 flex-1 overflow-y-auto hud-scroll pr-1 space-y-3 max-h-[min(60dvh,360px)]"
       data-testid="search-results"
     >
       <SearchGroup title={countSearchGroup("routes")} count={groups.routes.length}>
@@ -91,7 +91,7 @@ function OptionRow({
       tabIndex={-1}
       onClick={onPick}
       data-testid={testId}
-      className={`hud-focus hud-tap flex w-full cursor-pointer items-center gap-2 rounded-[var(--r-sm)] p-1.5 hud-text-12 text-left ${
+      className={`hud-focus hud-touch flex w-full cursor-pointer items-center gap-2 rounded-[var(--r-sm)] p-1.5 hud-text-12 text-left ${
         active ? "hud-row-hover" : "hud-row"
       }`}
     >
