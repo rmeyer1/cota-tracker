@@ -95,14 +95,9 @@ app.use((req, res, next) => {
     try {
       serveStatic(app);
     } catch (err) {
-      console.warn("[Static] Failed to serve static files:", err.message);
+      console.warn("[Static] Failed to serve static files:", (err as Error).message);
     }
   } else {
-    // Serve test file in development
-    app.get('/', (req, res) => {
-      res.sendFile(path.join(__dirname, '..', 'test.html'));
-    });
-    
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);
   }
