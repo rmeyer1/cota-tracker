@@ -26,6 +26,7 @@ interface HudOverlaysProps {
 /** Desktop drawers and the responsive Layers popover. */
 export function HudOverlays(props: HudOverlaysProps) {
   const { state, weather, weatherLoading, showCameras, onToggleCameras } = props;
+  const { showOverview, onToggleOverview } = props;
   return (
     <>
       <AlertsDrawer
@@ -48,8 +49,8 @@ export function HudOverlays(props: HudOverlaysProps) {
           weatherLoading={weatherLoading}
           showCameras={showCameras}
           onToggleCameras={onToggleCameras}
-          showOverview={props.showOverview}
-          onToggleOverview={props.onToggleOverview}
+          showOverview={showOverview}
+          onToggleOverview={onToggleOverview}
           onClose={() => props.onClose("layers")}
         />
       ))}

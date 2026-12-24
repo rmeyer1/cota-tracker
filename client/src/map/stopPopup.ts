@@ -1,4 +1,3 @@
-import type { Popup } from "maplibre-gl";
 import { createElement } from "./dom";
 
 export interface StopPopupData {
@@ -12,8 +11,4 @@ export function buildStopPopupElement(stop: StopPopupData): HTMLDivElement {
   root.appendChild(createElement("div", "map-popup-title", stop.stopName));
   root.appendChild(createElement("div", "map-popup-muted", `Stop ${stop.stopId}`));
   return root;
-}
-
-export function attachStopPopup(popup: Popup, stop: StopPopupData): void {
-  popup.setDOMContent(buildStopPopupElement(stop));
 }

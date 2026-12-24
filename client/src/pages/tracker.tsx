@@ -14,16 +14,12 @@ export default function TrackerPage() {
   const { theme } = useTheme();
   const viewportHeight = useViewportHeight();
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
-  const [showCameras, setShowCameras] = useState(false);
-  const [showOverview, setShowOverview] = useState(false);
+  const [filters, setFilters] = useState({ cameras: false, overview: false });
   const [mapControls, setMapControls] = useState<any>(null);
   const data = useTrackerData();
   const assets = useStaticAssets(data.staticVersion);
-  const layers = useSelectedRouteShape(selectedRouteId, data.routes, assets, showOverview);
-  const presentation = useVehiclePresentation(
-    data.vehicles, data.routes, data.feedTimeMs, data.freshness
-  );
-
+  const layers = useSelectedRouteShape(selectedRouteId, data.routes, assets, filters.overview);
+  const presentation = useVehiclePresentation(data.vehicles, data.routes, data.feedTimeMs, data.freshness);
   return (
     <div
       className="relative h-dvh w-dvh overflow-hidden"
@@ -41,7 +37,7 @@ export default function TrackerPage() {
         routeColorMap={presentation.routeColorMap}
         trafficIncidents={data.traffic.incidents}
         trafficCameras={data.traffic.cameras}
-        showCameras={showCameras}
+        showCameras={filters.cameras}
         isLoading={data.vehiclesLoading}
         vehicleCount={data.vehicles.length}
         onMapReady={setMapControls}
@@ -52,10 +48,10 @@ export default function TrackerPage() {
         vehicleCounts={presentation.vehicleCounts}
         vehicleTotal={data.vehicles.length}
         freshness={presentation.freshness}
-        showCameras={showCameras}
-        onToggleCameras={() => setShowCameras((v) => !v)}
-        showOverview={showOverview}
-        onToggleOverview={() => setShowOverview((v) => !v)}
+        showCameras={filters.cameras}
+        onToggleCameras={() => setFilters((f) => ({ ...f, cameras: !f.cameras }))}
+        showOverview={filters.overview}
+        onToggleOverview={() => setFilters((f) => ({ ...f, overview: !f.overview }))}
         onSelectRoute={setSelectedRouteId}
         onRecenter={() => mapControls?.recenter()}
         location={location}

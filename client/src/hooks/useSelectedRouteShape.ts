@@ -46,10 +46,6 @@ export function useSelectedRouteShape(
       ? collectOverviewShapes(bundle, routeColorMap(routes), ROUTE_FALLBACK_HEX, selectedRouteId)
       : [];
     const stops = collectRouteStops(stopBundle, selectedRouteId);
-    return {
-      shapes: shapes.map((shape) => ({ ...shape, routeColor: color })),
-      overview,
-      stops,
-    };
+    return { shapes, overview, stops };
   }, [assets, routes, selectedRouteId, showOverview]);
 }

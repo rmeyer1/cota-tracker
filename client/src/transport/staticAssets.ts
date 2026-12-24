@@ -34,10 +34,7 @@ async function requestAsset(
   fetchImpl: typeof fetch
 ): Promise<unknown> {
   const query = version ? `?version=${encodeURIComponent(version)}` : "";
-  let response = await fetchImpl(apiUrl(`/api/v2/static/${kind}${query}`));
-  if (response.status === 404 && version) {
-    response = await fetchImpl(apiUrl(`/api/v2/static/${kind}`));
-  }
+  const response = await fetchImpl(apiUrl(`/api/v2/static/${kind}${query}`));
   if (!response.ok) throw new StaticAssetsError(`static ${kind} ${response.status}`);
   return response.json();
 }
