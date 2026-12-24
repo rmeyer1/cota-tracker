@@ -2,6 +2,7 @@ import type { RawVehiclePosition } from "../gtfs-realtime-types";
 import { getRawVehicles } from "../cache/liveState";
 import { describeShapeResolution, type ShapeResolutionStats } from "../v2/resolution";
 import { isFeedExpired } from "./freshness";
+import { describeRouteParity, type RouteParityDiagnostics } from "./parity";
 import { staticBundles, type StaticBundleStore } from "./store";
 import type { StaticFeedDates } from "./rows";
 
@@ -11,10 +12,13 @@ export interface StaticStatusDiagnostics {
   tripCount: number;
   shapeCount: number;
   routeCount: number;
+  routesCatalogCount: number;
+  stopCount: number;
   feedStartDate: string | null;
   feedEndDate: string | null;
   feedExpired: boolean;
   shapeResolution: ShapeResolutionStats;
+  parity: RouteParityDiagnostics;
 }
 
 function countKeys(record: Record<string, unknown> | undefined): number {
@@ -37,10 +41,13 @@ export function describeStaticStatus(
     tripCount: countKeys(bundle?.trips.trips),
     shapeCount: countKeys(bundle?.shapes.shapes),
     routeCount: countKeys(bundle?.shapes.routeShapes),
+    routesCatalogCount: countKeys(bundle?.routesCatalog),
+    stopCount: countKeys(bundle?.stopsIndex),
     feedStartDate: feedDates.feedStartDate,
     feedEndDate: feedDates.feedEndDate,
     feedExpired: isFeedExpired(feedDates, nowMs),
     shapeResolution: describeShapeResolution(rawVehicles, bundle),
+    parity: describeRouteParity(bundle, rawVehicles),
   };
 }
 

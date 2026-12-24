@@ -82,7 +82,6 @@ function healthyApp() {
   registerStatusRoute(app, {
     dbHealth: async () => ({ ok: true, latencyMs: 4, postgis: "3.4.0" }),
     redisHealth: async () => ({ ok: true, configured: true, latency: 2 }),
-    hasData: async () => true,
     now: () => NOW_MS,
     feedTimeMs: () => feedTimeMs,
     tripFeedTimeMs: () => NOW_MS - 20_000,
@@ -129,7 +128,6 @@ describe("/api/status diagnostics", () => {
     registerStatusRoute(app, {
       dbHealth: async () => ({ ok: false, latencyMs: 1500, code: "DB_CONNECTION_ERROR" }),
       redisHealth: async () => ({ ok: false, configured: false, error: "REDIS_URL not configured" }),
-      hasData: async () => true,
       now: () => NOW_MS,
       feedTimeMs: () => 0,
       tripFeedTimeMs: () => 0,
@@ -154,7 +152,6 @@ describe("/api/status static diagnostics", () => {
     registerStatusRoute(app, {
       dbHealth: async () => ({ ok: true, latencyMs: 4, postgis: "3.4.0" }),
       redisHealth: async () => ({ ok: true, configured: true, latency: 2 }),
-      hasData: async () => true,
       now: () => NOW_MS,
       feedTimeMs: () => NOW_MS - 12_000,
       tripFeedTimeMs: () => NOW_MS - 20_000,

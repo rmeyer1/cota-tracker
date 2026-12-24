@@ -76,13 +76,47 @@ describe("redisHealthCheck", () => {
   });
 });
 
+function staticLoaded(loaded: boolean) {
+  return {
+    loaded,
+    staticVersion: loaded ? "2026-SEP-07-BB_20260924" : null,
+    tripCount: loaded ? 5976 : 0,
+    shapeCount: loaded ? 141 : 0,
+    routeCount: loaded ? 43 : 0,
+    routesCatalogCount: loaded ? 43 : 0,
+    stopCount: loaded ? 2977 : 0,
+    feedStartDate: null,
+    feedEndDate: null,
+    feedExpired: false,
+    shapeResolution: {
+      staticVersion: null,
+      trips: 0,
+      shapes: 0,
+      routes: 0,
+      vehicles: 0,
+      withTripId: 0,
+      tripMatched: 0,
+      shapeResolved: 0,
+      resolutionRate: null,
+      unresolvedTripIds: [],
+    },
+    parity: {
+      ok: loaded,
+      catalogRoutes: loaded ? 43 : 0,
+      tripRoutes: 0,
+      vehicleRoutes: 0,
+      missingFromCatalog: [],
+    },
+  };
+}
+
 describe("/api/status", () => {
   it("reports DB and Redis health separately and returns 200 when DB is healthy", async () => {
     const app = express();
     registerStatusRoute(app, {
       dbHealth: async () => ({ ok: true, latencyMs: 2, postgis: "3.4.0" }),
       redisHealth: async () => ({ ok: true, configured: true, latency: 1 }),
-      hasData: async () => true,
+      staticStatus: () => staticLoaded(true),
     });
     const { server, url } = await listen(app);
     const response = await fetch(`${url}/api/status`);
@@ -100,7 +134,7 @@ describe("/api/status", () => {
     registerStatusRoute(app, {
       dbHealth: async () => ({ ok: false, code: "DB_CONNECTION_ERROR", error: "Database unavailable" }),
       redisHealth: async () => ({ ok: false, configured: false, error: "REDIS_URL not configured" }),
-      hasData: async () => true,
+      staticStatus: () => staticLoaded(true),
     });
     const { server, url } = await listen(app);
     const response = await fetch(`${url}/api/status`);
@@ -111,7 +145,7 @@ describe("/api/status", () => {
     expect(body.db.ok).toBe(false);
     expect(body.db.code).toBe("DB_CONNECTION_ERROR");
     expect(body.redis.ok).toBe(false);
-    expect(body.gtfsLoaded).toBe(false);
+    expect(body.gtfsLoaded).toBe(true);
     server.close();
   });
 });

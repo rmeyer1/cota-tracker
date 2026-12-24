@@ -18,11 +18,14 @@ an optional Postgres/PostGIS store and Redis cache.
    (`PORT` overrides the port). FE-1 repaired this script; it starts and serves
    the client and `/api/status` without a prior build. You can also run the
    production bundle with `npm run build && npm start`.
-4. For DB-backed v1 endpoints (`/api/routes`, `/api/stops`, `/api/eta`), create
-   a Postgres database with the PostGIS extension, set `DATABASE_URL`, then
-   apply `migrations/0000_init_postgis.sql` and `migrations/0001_gtfs_meta.sql`
-   (or `npm run db:push`). The server downloads/imports the static GTFS feed
-   into Postgres on first startup and skips the re-import while the stored
+4. The v1 static reads (`/api/routes`, `/api/routes/:routeId`, `/api/stops`,
+   `/api/stops/nearby`, `/api/eta`) are served from the same in-memory GTFS
+   bundle as v2 and answer a structured 503 while the bundle is still loading;
+   they never read Postgres. For the legacy Postgres import path, create a
+   database with the PostGIS extension, set `DATABASE_URL`, then apply
+   `migrations/0000_init_postgis.sql` and `migrations/0001_gtfs_meta.sql`
+   (or `npm run db:push`). The server imports the static GTFS feed into
+   Postgres on first startup and skips the re-import while the stored
    `staticVersion` matches.
 5. Verify: `npm run verify` (see [Guardrails](#modular-code-guardrails)).
 
@@ -78,8 +81,8 @@ Fields:
 - `feedTime`, `feedAgeMs`, `feedAgeSeconds`, `feedFresh`: top-level copies of the vehicle feed diagnostics.
 - `lastRealtimeUpdate`: the vehicle feed time in ms (legacy field retained).
 - `ws`: `{ available, clientCount, v2Available, v2ClientCount, totalClientCount }` for `/ws/vehicles` and `/ws/v2/vehicles`.
-- `static`: `{ loaded, staticVersion, tripCount, shapeCount, routeCount, feedStartDate, feedEndDate, feedExpired, shapeResolution }` for the served static bundles. `shapeResolution` is `{ staticVersion, trips, shapes, routes, vehicles, withTripId, tripMatched, shapeResolved, resolutionRate, unresolvedTripIds }`; `resolutionRate` is `shapeResolved / withTripId` rounded to 3 decimals (`null` when no vehicle has a trip id) and `unresolvedTripIds` lists up to 5 sample ids, so a stale or mismatched static feed is visible as a low rate instead of silent `shapeId: null`s.
-- `gtfsLoaded`, `vehicleCount`, `alertCount`, `weatherEnabled`, `trafficEnabled`, `trafficIncidentCount`, `uptime`.
+- `static`: `{ loaded, staticVersion, tripCount, shapeCount, routeCount, routesCatalogCount, stopCount, feedStartDate, feedEndDate, feedExpired, shapeResolution, parity }` for the served static bundles. `routesCatalogCount` is the number of routes in the bundle's routes catalog (what `/api/routes` serves) and `stopCount` is the full stops index size (what `/api/stops` serves). `shapeResolution` is `{ staticVersion, trips, shapes, routes, vehicles, withTripId, tripMatched, shapeResolved, resolutionRate, unresolvedTripIds }`; `resolutionRate` is `shapeResolved / withTripId` rounded to 3 decimals (`null` when no vehicle has a trip id) and `unresolvedTripIds` lists up to 5 sample ids, so a stale or mismatched static feed is visible as a low rate instead of silent `shapeId: null`s. `parity` is `{ ok, catalogRoutes, tripRoutes, vehicleRoutes, missingFromCatalog }`: it compares route ids referenced by v2 trips and live vehicles against the routes catalog so a route missing from the catalog (e.g. `030` in #78) surfaces as `ok: false` with the missing ids listed.
+- `gtfsLoaded` mirrors `static.loaded` (the in-memory static bundle is loaded, independent of Postgres), plus `vehicleCount`, `alertCount`, `weatherEnabled`, `trafficEnabled`, `trafficIncidentCount`, `uptime`.
 
 Example response with no `DATABASE_URL` and no `REDIS_URL` (measured locally with
 `npm run dev`; status returned 503 in 31ms, subsequent calls in 3ms with an
@@ -121,8 +124,9 @@ validated by Zod schemas in `shared/contract/`.
 - `GET /api/vehicles`, `GET /api/vehicles/:routeId`
 - `GET /api/trip-updates?routeId=&tripId=`, `GET /api/trip-updates/:tripId`
 - `GET /api/alerts`, `GET /api/weather`, `GET /api/traffic`, `GET /api/ws-status`
-- `GET /api/routes`, `GET /api/routes/:routeId`, `GET /api/stops`, `GET /api/stops/nearby?lat=&lon=&radius=`, `GET /api/stops/:stopId` (Postgres-backed)
-- `GET /api/eta?lat=&lon=&stopId=` (Postgres-backed stop lookup)
+- `GET /api/routes`, `GET /api/routes/:routeId`, `GET /api/stops`, `GET /api/stops/nearby?lat=&lon=&radius=`, `GET /api/stops/:stopId` (served from the in-memory GTFS bundle; 503 `{ error, code: "STATIC_NOT_LOADED" }` with `Retry-After: 5` until the bundle loads)
+- `GET /api/eta?lat=&lon=&stopId=` (resolves stops, nearby stops and route names/colors from the same bundle)
+- `GET /api/stops/nearby` scans the in-memory stops index with haversine (`radius` in km, default `0.5`), returns `distance` in meters sorted ascending, `LIMIT 20`.
 - `GET /api/status` (above)
 - WebSocket `/ws/vehicles`: sends `{ type: "vehicle_update", timestamp, vehicles, vehicleCount }` on connect (current snapshot) or `{ type: "heartbeat", timestamp }`; broadcasts on each new upstream `feedTime`.
 
