@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { IMMUTABLE_CACHE_CONTROL, REVALIDATE_CACHE_CONTROL } from "./static/contract";
 import { staticBundles, type StaticBundleStore } from "./static/store";
 
-type BundleKind = "shapes" | "trips";
+type BundleKind = "shapes" | "trips" | "stops";
 
 export interface StaticApiDeps {
   store: StaticBundleStore;
@@ -11,7 +11,9 @@ export interface StaticApiDeps {
 function bundleFor(store: StaticBundleStore, kind: BundleKind, version: string): unknown {
   const set = store.byVersion(version);
   if (!set) return null;
-  return kind === "shapes" ? set.shapes : set.trips;
+  if (kind === "shapes") return set.shapes;
+  if (kind === "trips") return set.trips;
+  return set.stops ?? null;
 }
 
 function requestedVersion(req: Request): string {
@@ -58,5 +60,8 @@ export function registerStaticV2Routes(
   });
   app.get("/api/v2/static/trips", (req, res) => {
     handleStaticRequest(req, res, deps.store, "trips");
+  });
+  app.get("/api/v2/static/stops", (req, res) => {
+    handleStaticRequest(req, res, deps.store, "stops");
   });
 }
