@@ -81,6 +81,19 @@ describe("mobile ergonomics", () => {
     }
   });
 
+  it("bounds the mobile detail dock above the peek sheet with internal scroll", () => {
+    const spaceCss = read("client/src/ui/tokens/space.css");
+    expect(spaceCss).toContain(".hud-detail-max");
+    expect(spaceCss).toContain("--hud-sheet-peek-h");
+    expect(spaceCss).toContain("--hud-top-h");
+    const dock = read("client/src/components/tracker/TrackerDetailDock.tsx");
+    expect(dock).toContain("hud-detail-max");
+    const card = read("client/src/ui/hud/VehicleDetailCard.tsx");
+    expect(card).toContain("min-h-0");
+    expect(card).toContain("overflow-y-auto");
+    expect(card).toContain("hud-scroll");
+  });
+
   it("builds map marker DOM with DOM APIs instead of inline HTML templates", () => {
     const mapFiles = walk(path.join(clientSrc, "map"), [".ts", ".tsx"]);
     for (const file of mapFiles) {

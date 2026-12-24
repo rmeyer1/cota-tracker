@@ -17,11 +17,11 @@ interface StopEtaCardProps {
 export function StopEtaCard(props: StopEtaCardProps) {
   return (
     <section
-      className="flex flex-col gap-2 p-3 hud-glass-strong"
+      className="flex min-h-0 flex-col gap-2 p-3 hud-glass-strong"
       aria-label="Stop arrivals"
       data-testid="stop-eta-card"
     >
-      <header className="flex items-start gap-2">
+      <header className="flex shrink-0 items-start gap-2">
         <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: "var(--hud-accent)" }} />
         <div className="min-w-0 flex-1">
           <p className="hud-text-13 font-semibold truncate" data-testid="stop-eta-title">
@@ -61,11 +61,13 @@ function StopEtaBody(props: StopEtaCardProps) {
     );
   }
   return (
-    <ul className="space-y-1.5" data-testid="stop-eta-list">
-      {props.rows.map((row) => (
-        <StopEtaItem key={`${row.vehicleId}-${row.tripId}`} row={row} {...props} />
-      ))}
-    </ul>
+    <div className="min-h-0 flex-1 overflow-y-auto hud-scroll pr-1">
+      <ul className="space-y-1.5" data-testid="stop-eta-list">
+        {props.rows.map((row) => (
+          <StopEtaItem key={`${row.vehicleId}-${row.tripId}`} row={row} {...props} />
+        ))}
+      </ul>
+    </div>
   );
 }
 

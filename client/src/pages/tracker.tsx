@@ -117,7 +117,9 @@ export default function TrackerPage() {
         tripMap={assets.trips?.trips ?? null}
         nowMs={nowMs}
         onFollow={() => {
-          if (controller.selectedVehicleId) controller.followVehicle(controller.selectedVehicleId);
+          if (!controller.selectedVehicleId) return;
+          if (controller.followVehicleId) controller.stopFollowing();
+          else controller.followVehicle(controller.selectedVehicleId);
         }}
         onWholeLine={() => {
           if (derived.selectedDetail) controller.showWholeLine(derived.selectedDetail.routeId);

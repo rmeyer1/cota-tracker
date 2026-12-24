@@ -70,6 +70,9 @@ const NEXT_STOPS = [
   { stopId: "220OLEN", stopSequence: 20 },
   { stopId: "2425BET", stopSequence: 21 },
   { stopId: "4450HAW", stopSequence: 22 },
+  { stopId: "HIGRUSN", stopSequence: 23 },
+  { stopId: "HIG2NDN", stopSequence: 24 },
+  { stopId: "HIG5THN", stopSequence: 25 },
 ];
 
 function tripUpdate(tripId, routeId, stopIds, baseEpoch) {
@@ -83,7 +86,7 @@ function tripUpdate(tripId, routeId, stopIds, baseEpoch) {
       departureTime: baseEpoch + (index + 1) * 120,
       arrivalDelay: 0,
       departureDelay: 0,
-      scheduleRelationship: 1,
+      scheduleRelationship: 2,
     })),
   };
 }
@@ -91,7 +94,12 @@ function tripUpdate(tripId, routeId, stopIds, baseEpoch) {
 export function buildTripUpdatesFeed(tripId) {
   const nowSeconds = Math.floor(Date.now() / 1000);
   const updates = [
-    tripUpdate("1066932", "001", ["220OLEN", "2425BET", "4450HAW"], nowSeconds),
+    tripUpdate(
+      "1066932",
+      "001",
+      NEXT_STOPS.map((stop) => stop.stopId),
+      nowSeconds
+    ),
     tripUpdate("1075660", "030", ["220OLEN"], nowSeconds),
   ];
   const filtered = tripId
