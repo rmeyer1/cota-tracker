@@ -37,6 +37,16 @@ export interface FollowSavedView {
   durationMs: number;
 }
 
+/**
+ * Follow always tilts the map, and gestures cannot pitch it back. A saved
+ * pre-follow pitch at or above the follow angle is residue from an earlier
+ * follow, so it must restore flat rather than preserve the stuck perspective.
+ */
+export function normalizePreFollowPitch(pitch: number): number {
+  if (!Number.isFinite(pitch) || pitch <= 0) return 0;
+  return pitch >= FOLLOW_PITCH_DEG - 0.5 ? 0 : pitch;
+}
+
 export function followCameraFor(
   fix: FollowFix,
   currentZoom: number,

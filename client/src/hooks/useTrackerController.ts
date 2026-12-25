@@ -41,10 +41,14 @@ export function useTrackerController(): TrackerController {
     []
   );
   const clearRoutes = useCallback(() => setSelectedRouteIds([]), []);
-  const selectVehicle = useCallback((vehicleId: string) => {
-    setSelectedVehicleId(vehicleId);
-    setSelectedStop(null);
-  }, []);
+  const selectVehicle = useCallback(
+    (vehicleId: string) => {
+      if (selectedVehicleId !== vehicleId) setFollowVehicleId(null);
+      setSelectedVehicleId(vehicleId);
+      setSelectedStop(null);
+    },
+    [selectedVehicleId]
+  );
   const closeVehicle = useCallback(() => {
     setSelectedVehicleId(null);
     setFollowVehicleId(null);

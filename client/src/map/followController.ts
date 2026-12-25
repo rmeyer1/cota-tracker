@@ -3,6 +3,7 @@ import {
   followCameraFor,
   isUserGesture,
   needsFollowRecenter,
+  normalizePreFollowPitch,
   screenOffsetPx,
   type CameraView,
   type FollowFix,
@@ -10,6 +11,7 @@ import {
 } from "@/domain/followMode";
 
 const RESTORE_DURATION_MS = 500;
+const PITCH_EPSILON_DEG = 0.05;
 
 export interface FollowController {
   start(fix: FollowFix): void;
@@ -32,7 +34,7 @@ function currentView(map: MapLibreMap): CameraView {
   return {
     center: [center.lng, center.lat],
     zoom: map.getZoom(),
-    pitch: map.getPitch(),
+    pitch: normalizePreFollowPitch(map.getPitch()),
   };
 }
 
@@ -47,20 +49,45 @@ export function createFollowController(
 ): FollowController {
   let active = false;
   let savedView: CameraView | null = null;
+  let pitchTarget: number | null = null;
+
+  const durationFor = (base: number): number => (isReducedMotion() ? 0 : base);
 
   const stop = () => {
     active = false;
   };
 
+  const restorePitch = () => {
+    if (pitchTarget === null || active) return;
+    const target = pitchTarget;
+    if (Math.abs(map.getPitch() - target) <= PITCH_EPSILON_DEG) {
+      if (pitchTarget === target) pitchTarget = null;
+      return;
+    }
+    map.easeTo({ pitch: target, duration: durationFor(RESTORE_DURATION_MS) });
+  };
+
   const handleMoveStart = (event: FollowGestureEvent) => {
     if (!active || !isUserGesture(event)) return;
-    stop();
+    pitchTarget = savedView ? savedView.pitch : 0;
     savedView = null;
+    stop();
     onUserPan();
   };
 
+  const handleMoveEnd = () => {
+    restorePitch();
+  };
+
   const start = (fix: FollowFix) => {
-    if (!active && !savedView) savedView = currentView(map);
+    if (!active && !savedView) {
+      const view = currentView(map);
+      savedView = {
+        ...view,
+        pitch: pitchTarget !== null ? normalizePreFollowPitch(pitchTarget) : view.pitch,
+      };
+    }
+    pitchTarget = null;
     active = true;
     const camera = followCameraFor(fix, map.getZoom(), map.getPitch());
     map.jumpTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch });
@@ -77,15 +104,17 @@ export function createFollowController(
     const view = savedView;
     savedView = null;
     if (!view) return;
+    pitchTarget = view.pitch;
     map.easeTo({
       center: view.center,
       zoom: view.zoom,
       pitch: view.pitch,
-      duration: isReducedMotion() ? 0 : RESTORE_DURATION_MS,
+      duration: durationFor(RESTORE_DURATION_MS),
     });
   };
 
   map.on("movestart", handleMoveStart);
+  map.on("moveend", handleMoveEnd);
 
   return {
     start,
@@ -99,7 +128,9 @@ export function createFollowController(
     destroy() {
       active = false;
       savedView = null;
+      pitchTarget = null;
       map.off("movestart", handleMoveStart);
+      map.off("moveend", handleMoveEnd);
     },
     isFollowing: () => active,
   };
