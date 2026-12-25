@@ -6,6 +6,7 @@ import {
   followCameraFor,
   isUserGesture,
   needsFollowRecenter,
+  normalizePreFollowPitch,
   screenOffsetPx,
   shouldMaintainFollow,
 } from "../../client/src/domain/followMode";
@@ -30,6 +31,16 @@ describe("follow mode math", () => {
     expect(screenOffsetPx({ x: 412, y: 304 }, canvas)).toBeCloseTo(12.65, 1);
     expect(needsFollowRecenter(FOLLOW_MAX_OFFSET_PX)).toBe(false);
     expect(needsFollowRecenter(FOLLOW_MAX_OFFSET_PX + 1)).toBe(true);
+  });
+
+  it("normalizes follow pitch residue without changing a genuine pre-follow tilt", () => {
+    expect(normalizePreFollowPitch(FOLLOW_PITCH_DEG)).toBe(0);
+    expect(normalizePreFollowPitch(FOLLOW_PITCH_DEG - 0.5)).toBe(0);
+    expect(normalizePreFollowPitch(60)).toBe(0);
+    expect(normalizePreFollowPitch(20)).toBe(20);
+    expect(normalizePreFollowPitch(0)).toBe(0);
+    expect(normalizePreFollowPitch(-4)).toBe(0);
+    expect(normalizePreFollowPitch(Number.NaN)).toBe(0);
   });
 
   it("exits follow only for real user gestures, never programmatic moves", () => {

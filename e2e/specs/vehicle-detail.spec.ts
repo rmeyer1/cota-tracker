@@ -58,4 +58,7 @@ test("dragging the map exits follow mode", async ({ page }, testInfo) => {
   await page.mouse.up();
   await expect(follow).toHaveAttribute("aria-pressed", "false", { timeout: 8_000 });
   await expect(follow).toContainText("Follow");
+  await expect
+    .poll(async () => (await readCamera(page)).pitch, { timeout: 8_000 })
+    .toBeLessThan(10);
 });
