@@ -24,6 +24,14 @@ export interface FollowController {
   isFollowing(): boolean;
 }
 
+interface PitchRestorer {
+  pending: () => number | null;
+  reset: (pitch: number) => void;
+  begin: (pitch: number) => void;
+  clear: () => void;
+  restore: () => void;
+}
+
 function canvasSize(map: MapLibreMap): { width: number; height: number } {
   const canvas = map.getCanvas();
   return { width: canvas.clientWidth || canvas.width, height: canvas.clientHeight || canvas.height };
@@ -39,6 +47,61 @@ function currentView(map: MapLibreMap): CameraView {
 }
 
 /**
+ * Restores pitch after follow exits. The first pass eases; if another camera
+ * move interrupts that ease, the pitch snaps to its target so a programmatic
+ * move or a fresh gesture cannot leave the map tilted.
+ */
+function createPitchRestorer(
+  map: MapLibreMap,
+  durationFor: (baseMs: number) => number
+): PitchRestorer {
+  let target: number | null = null;
+  let easing = false;
+
+  const clear = () => {
+    target = null;
+    easing = false;
+  };
+
+  const restore = () => {
+    if (target === null) return;
+    const value = target;
+    if (Math.abs(map.getPitch() - value) <= PITCH_EPSILON_DEG) {
+      clear();
+      return;
+    }
+    if (easing) {
+      clear();
+      map.jumpTo({ pitch: value });
+      return;
+    }
+    easing = true;
+    map.easeTo({ pitch: value, duration: durationFor(RESTORE_DURATION_MS) });
+  };
+
+  return {
+    pending: () => target,
+    reset(pitch) {
+      clear();
+      target = pitch;
+    },
+    begin(pitch) {
+      clear();
+      target = pitch;
+      easing = true;
+    },
+    clear,
+    restore,
+  };
+}
+
+function savedViewFor(map: MapLibreMap, pitch: PitchRestorer): CameraView {
+  const view = currentView(map);
+  const pending = pitch.pending();
+  return { ...view, pitch: pending !== null ? normalizePreFollowPitch(pending) : view.pitch };
+}
+
+/**
  * Keeps the followed vehicle within 20 px of the map center. Programmatic
  * camera moves carry no originalEvent; real user gestures end follow mode.
  */
@@ -49,45 +112,25 @@ export function createFollowController(
 ): FollowController {
   let active = false;
   let savedView: CameraView | null = null;
-  let pitchTarget: number | null = null;
-
-  const durationFor = (base: number): number => (isReducedMotion() ? 0 : base);
-
-  const stop = () => {
-    active = false;
-  };
-
-  const restorePitch = () => {
-    if (pitchTarget === null || active) return;
-    const target = pitchTarget;
-    if (Math.abs(map.getPitch() - target) <= PITCH_EPSILON_DEG) {
-      if (pitchTarget === target) pitchTarget = null;
-      return;
-    }
-    map.easeTo({ pitch: target, duration: durationFor(RESTORE_DURATION_MS) });
-  };
+  const durationFor = (baseMs: number): number => (isReducedMotion() ? 0 : baseMs);
+  const pitch = createPitchRestorer(map, durationFor);
 
   const handleMoveStart = (event: FollowGestureEvent) => {
     if (!active || !isUserGesture(event)) return;
-    pitchTarget = savedView ? savedView.pitch : 0;
+    const targetPitch = savedView ? savedView.pitch : 0;
     savedView = null;
-    stop();
+    active = false;
+    pitch.reset(targetPitch);
     onUserPan();
   };
 
   const handleMoveEnd = () => {
-    restorePitch();
+    if (!active) pitch.restore();
   };
 
   const start = (fix: FollowFix) => {
-    if (!active && !savedView) {
-      const view = currentView(map);
-      savedView = {
-        ...view,
-        pitch: pitchTarget !== null ? normalizePreFollowPitch(pitchTarget) : view.pitch,
-      };
-    }
-    pitchTarget = null;
+    if (!active && !savedView) savedView = savedViewFor(map, pitch);
+    pitch.clear();
     active = true;
     const camera = followCameraFor(fix, map.getZoom(), map.getPitch());
     map.jumpTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch });
@@ -104,7 +147,7 @@ export function createFollowController(
     const view = savedView;
     savedView = null;
     if (!view) return;
-    pitchTarget = view.pitch;
+    pitch.begin(view.pitch);
     map.easeTo({
       center: view.center,
       zoom: view.zoom,
@@ -120,15 +163,17 @@ export function createFollowController(
     start,
     update,
     exit() {
-      if (!active) return;
+      if (!active && !savedView) return;
       active = false;
       restore();
     },
-    stop,
+    stop() {
+      active = false;
+    },
     destroy() {
       active = false;
       savedView = null;
-      pitchTarget = null;
+      pitch.clear();
       map.off("movestart", handleMoveStart);
       map.off("moveend", handleMoveEnd);
     },

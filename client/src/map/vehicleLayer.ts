@@ -145,6 +145,12 @@ export function createVehicleLayer(
       if (snapshot === state.lastSnapshot) return;
       state.lastSnapshot = snapshot;
       state.engine.updateTracks(snapshot);
+      if (followId && !snapshot.vehicles.some((fix) => fix.id === followId)) {
+        followId = null;
+        followStarted = false;
+        follow.exit();
+        options.onFollowExit?.();
+      }
     },
     setShapes(source) {
       state.engine.setShapes(source ?? null);
