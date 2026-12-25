@@ -94,7 +94,9 @@ describe("vehicle layer follow exits", () => {
     expect(onFollowExit).toHaveBeenCalledTimes(1);
     layer.destroy();
   });
+});
 
+describe("vehicle layer follow switching", () => {
   it("restores flat pitch after switching the followed vehicle and exiting", () => {
     const frames = stubAnimationFrames();
     const { map, camera, easeTo } = createLayerMap();

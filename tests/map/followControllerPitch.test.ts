@@ -15,6 +15,12 @@ interface CameraState {
   pitch: number;
 }
 
+function applyState(camera: CameraState, view: ViewOptions): void {
+  if (view.center) camera.center = { lng: view.center[0], lat: view.center[1] };
+  if (typeof view.zoom === "number") camera.zoom = view.zoom;
+  if (typeof view.pitch === "number") camera.pitch = view.pitch;
+}
+
 function createMap(initial: Partial<{ center: [number, number]; zoom: number; pitch: number }> = {}) {
   const camera: CameraState = {
     center: { lng: initial.center?.[0] ?? -83, lat: initial.center?.[1] ?? 39.96 },
@@ -23,14 +29,10 @@ function createMap(initial: Partial<{ center: [number, number]; zoom: number; pi
   };
   let deferPitchEase = false;
   const listeners = new Map<string, Array<(event: unknown) => void>>();
-  const applyState = (view: ViewOptions) => {
-    if (view.center) camera.center = { lng: view.center[0], lat: view.center[1] };
-    if (typeof view.zoom === "number") camera.zoom = view.zoom;
-    if (typeof view.pitch === "number") camera.pitch = view.pitch;
-  };
-  const jumpTo = vi.fn((view: ViewOptions) => applyState(view));
+  const apply = (view: ViewOptions) => applyState(camera, view);
+  const jumpTo = vi.fn((view: ViewOptions) => apply(view));
   const easeTo = vi.fn((view: ViewOptions) => {
-    applyState({ center: view.center, zoom: view.zoom });
+    applyState(camera, { center: view.center, zoom: view.zoom });
     if (typeof view.pitch === "number" && !deferPitchEase) camera.pitch = view.pitch;
   });
   const map = {
@@ -60,7 +62,7 @@ function createMap(initial: Partial<{ center: [number, number]; zoom: number; pi
       for (const listener of listeners.get(type) ?? []) listener(event);
     },
     moveCamera(next: Partial<{ center: [number, number]; zoom: number; pitch: number }>) {
-      applyState(next);
+      applyState(camera, next);
     },
     deferPitchEase(enabled: boolean) {
       deferPitchEase = enabled;
@@ -124,7 +126,9 @@ describe("follow pitch restore", () => {
     });
     expect(ctx.camera.pitch).toBe(0);
   });
+});
 
+describe("follow exit restore", () => {
   it("keeps a genuine pre-follow pitch when follow exits via a control", () => {
     const ctx = createMap({ pitch: 20 });
     const controller = createFollowController(ctx.map, vi.fn());
@@ -164,7 +168,9 @@ describe("follow pitch restore", () => {
     expect(ctx.easeTo).toHaveBeenCalledTimes(1);
     expect(ctx.jumpTo).toHaveBeenCalledTimes(2);
   });
+});
 
+describe("follow control exit stability", () => {
   it("ignores later programmatic moves after a control exit", () => {
     const ctx = startFollow();
     ctx.controller.exit();
@@ -183,6 +189,9 @@ describe("follow pitch restore", () => {
     expect(ctx.camera.center).toEqual({ lng: -82.9, lat: 39.9 });
   });
 
+});
+
+describe("follow restart before pitch restore finishes", () => {
   it("saves the pending flat pitch when follow restarts before the pitch ease finishes", () => {
     const ctx = startFollow();
     ctx.deferPitchEase(true);
