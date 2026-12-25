@@ -58,4 +58,31 @@ test("dragging the map exits follow mode", async ({ page }, testInfo) => {
   await page.mouse.up();
   await expect(follow).toHaveAttribute("aria-pressed", "false", { timeout: 8_000 });
   await expect(follow).toContainText("Follow");
+  await expect
+    .poll(async () => (await readCamera(page)).pitch, { timeout: 8_000 })
+    .toBeLessThan(10);
+});
+
+test("selecting another vehicle exits follow mode and flattens pitch", async ({
+  page,
+}, testInfo) => {
+  const isMobile = Boolean(testInfo.project.use.isMobile);
+  await openFixtureApp(page);
+  await waitForVehicles(page, 20);
+  await openBusesTab(page, isMobile);
+  await page.getByTestId("vehicle-list-item-11316").click();
+  const follow = page.getByTestId("vehicle-follow");
+  await follow.click();
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(async () => (await readCamera(page)).pitch, { timeout: 8_000 })
+    .toBeGreaterThanOrEqual(55);
+
+  await openBusesTab(page, isMobile);
+  await page.getByTestId("vehicle-list-item-11408").click();
+  await expect(page.getByTestId("vehicle-detail-card")).toContainText("Vehicle 11408");
+  await expect(page.getByTestId("vehicle-follow")).toHaveAttribute("aria-pressed", "false");
+  await expect
+    .poll(async () => (await readCamera(page)).pitch, { timeout: 8_000 })
+    .toBeLessThan(10);
 });
