@@ -32,6 +32,11 @@ interface PitchRestorer {
   restore: () => void;
 }
 
+interface FollowState {
+  active: boolean;
+  savedView: CameraView | null;
+}
+
 function canvasSize(map: MapLibreMap): { width: number; height: number } {
   const canvas = map.getCanvas();
   return { width: canvas.clientWidth || canvas.width, height: canvas.clientHeight || canvas.height };
@@ -101,6 +106,69 @@ function savedViewFor(map: MapLibreMap, pitch: PitchRestorer): CameraView {
   return { ...view, pitch: pending !== null ? normalizePreFollowPitch(pending) : view.pitch };
 }
 
+function handleGesture(
+  state: FollowState,
+  pitch: PitchRestorer,
+  event: FollowGestureEvent,
+  onUserPan: () => void
+): void {
+  if (!state.active || !isUserGesture(event)) return;
+  const targetPitch = state.savedView ? state.savedView.pitch : 0;
+  state.savedView = null;
+  state.active = false;
+  pitch.reset(targetPitch);
+  onUserPan();
+}
+
+function endFollow(
+  map: MapLibreMap,
+  state: FollowState,
+  pitch: PitchRestorer,
+  durationFor: (baseMs: number) => number
+): void {
+  if (!state.active && !state.savedView) return;
+  state.active = false;
+  restoreSavedView(map, state, pitch, durationFor);
+}
+
+function beginFollow(
+  map: MapLibreMap,
+  state: FollowState,
+  pitch: PitchRestorer,
+  fix: FollowFix
+): void {
+  if (!state.active && !state.savedView) state.savedView = savedViewFor(map, pitch);
+  pitch.clear();
+  state.active = true;
+  const camera = followCameraFor(fix, map.getZoom(), map.getPitch());
+  map.jumpTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch });
+}
+
+function recenterFollow(map: MapLibreMap, state: FollowState, fix: FollowFix): void {
+  if (!state.active) return;
+  const projected = map.project([fix.lon, fix.lat]);
+  if (!needsFollowRecenter(screenOffsetPx(projected, canvasSize(map)))) return;
+  map.jumpTo({ center: [fix.lon, fix.lat] });
+}
+
+function restoreSavedView(
+  map: MapLibreMap,
+  state: FollowState,
+  pitch: PitchRestorer,
+  durationFor: (baseMs: number) => number
+): void {
+  const view = state.savedView;
+  state.savedView = null;
+  if (!view) return;
+  pitch.begin(view.pitch);
+  map.easeTo({
+    center: view.center,
+    zoom: view.zoom,
+    pitch: view.pitch,
+    duration: durationFor(RESTORE_DURATION_MS),
+  });
+}
+
 /**
  * Keeps the followed vehicle within 20 px of the map center. Programmatic
  * camera moves carry no originalEvent; real user gestures end follow mode.
@@ -110,73 +178,32 @@ export function createFollowController(
   onUserPan: () => void,
   isReducedMotion: () => boolean = () => false
 ): FollowController {
-  let active = false;
-  let savedView: CameraView | null = null;
+  const state: FollowState = { active: false, savedView: null };
   const durationFor = (baseMs: number): number => (isReducedMotion() ? 0 : baseMs);
   const pitch = createPitchRestorer(map, durationFor);
-
-  const handleMoveStart = (event: FollowGestureEvent) => {
-    if (!active || !isUserGesture(event)) return;
-    const targetPitch = savedView ? savedView.pitch : 0;
-    savedView = null;
-    active = false;
-    pitch.reset(targetPitch);
-    onUserPan();
-  };
-
+  const handleMoveStart = (event: FollowGestureEvent) =>
+    handleGesture(state, pitch, event, onUserPan);
   const handleMoveEnd = () => {
-    if (!active) pitch.restore();
-  };
-
-  const start = (fix: FollowFix) => {
-    if (!active && !savedView) savedView = savedViewFor(map, pitch);
-    pitch.clear();
-    active = true;
-    const camera = followCameraFor(fix, map.getZoom(), map.getPitch());
-    map.jumpTo({ center: camera.center, zoom: camera.zoom, pitch: camera.pitch });
-  };
-
-  const update = (fix: FollowFix) => {
-    if (!active) return;
-    const projected = map.project([fix.lon, fix.lat]);
-    if (!needsFollowRecenter(screenOffsetPx(projected, canvasSize(map)))) return;
-    map.jumpTo({ center: [fix.lon, fix.lat] });
-  };
-
-  const restore = () => {
-    const view = savedView;
-    savedView = null;
-    if (!view) return;
-    pitch.begin(view.pitch);
-    map.easeTo({
-      center: view.center,
-      zoom: view.zoom,
-      pitch: view.pitch,
-      duration: durationFor(RESTORE_DURATION_MS),
-    });
+    if (!state.active) pitch.restore();
   };
 
   map.on("movestart", handleMoveStart);
   map.on("moveend", handleMoveEnd);
 
   return {
-    start,
-    update,
-    exit() {
-      if (!active && !savedView) return;
-      active = false;
-      restore();
-    },
+    start: (fix) => beginFollow(map, state, pitch, fix),
+    update: (fix) => recenterFollow(map, state, fix),
+    exit: () => endFollow(map, state, pitch, durationFor),
     stop() {
-      active = false;
+      state.active = false;
     },
     destroy() {
-      active = false;
-      savedView = null;
+      state.active = false;
+      state.savedView = null;
       pitch.clear();
       map.off("movestart", handleMoveStart);
       map.off("moveend", handleMoveEnd);
     },
-    isFollowing: () => active,
+    isFollowing: () => state.active,
   };
 }

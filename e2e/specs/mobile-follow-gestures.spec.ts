@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "../support/test";
 import { openBusesTab, openFixtureApp } from "../support/navigation";
 import { readCamera, waitForVehicles } from "../support/map";
-import { createTouchGestures, findMapAnchor, type Point } from "../support/gestures";
+import { createTouchGestures, findMapAnchor, type Point, type TouchGestures } from "../support/gestures";
 
 const VIEWPORTS = [
   { name: "390x844", width: 390, height: 844 },
@@ -58,16 +58,20 @@ async function expectFlatAndStable(page: Page): Promise<Camera> {
   return later;
 }
 
-async function dragAnchor(page: Page, anchor: Point, dx: number, dy: number): Promise<void> {
-  const gestures = await createTouchGestures(page);
-  try {
-    await gestures.drag(
-      { x: anchor.x - dx / 2, y: anchor.y - dy / 2 },
-      { x: anchor.x + dx / 2, y: anchor.y + dy / 2 }
-    );
-  } finally {
-    await gestures.dispose();
-  }
+async function expectPanResponds(
+  page: Page,
+  gestures: TouchGestures,
+  anchor: Point,
+  before: Camera
+): Promise<Camera> {
+  await gestures.drag({ x: anchor.x - 40, y: anchor.y }, { x: anchor.x + 40, y: anchor.y });
+  await expect
+    .poll(async () => centerDistanceDeg(await readCamera(page), before), { timeout: 8_000 })
+    .toBeGreaterThan(0.0002);
+  const after = await readCamera(page);
+  expect(after.pitch).toBeLessThan(10);
+  expect(Math.abs(after.bearing)).toBeLessThan(0.5);
+  return after;
 }
 
 test.describe("mobile follow gestures", () => {
@@ -92,17 +96,7 @@ test.describe("mobile follow gestures", () => {
       expect(centerDistanceDeg(afterDrag, baseline), "center is not restored to saved view").toBeGreaterThan(0.05);
       expect(afterDrag.zoom).toBeCloseTo(followCam.zoom, 1);
 
-      await gestures.drag(
-        { x: anchor.x - 40, y: anchor.y },
-        { x: anchor.x + 40, y: anchor.y }
-      );
-      await expect
-        .poll(async () => centerDistanceDeg(await readCamera(page), afterDrag), { timeout: 8_000 })
-        .toBeGreaterThan(0.0002);
-      const afterPan = await readCamera(page);
-      expect(afterPan.pitch).toBeLessThan(10);
-      expect(Math.abs(afterPan.bearing)).toBeLessThan(0.5);
-
+      const afterPan = await expectPanResponds(page, gestures, anchor, afterDrag);
       await gestures.pinch(anchor, 28, 72, 0, 25);
       await expect
         .poll(async () => (await readCamera(page)).zoom, { timeout: 8_000 })
@@ -130,16 +124,7 @@ test.describe("mobile follow gestures", () => {
       expect(centerDistanceDeg(afterPinch, followCam), "pinched center is kept").toBeLessThan(0.03);
       expect(centerDistanceDeg(afterPinch, baseline), "center is not restored to saved view").toBeGreaterThan(0.05);
 
-      await gestures.drag(
-        { x: anchor.x - 30, y: anchor.y },
-        { x: anchor.x + 30, y: anchor.y }
-      );
-      await expect
-        .poll(async () => centerDistanceDeg(await readCamera(page), afterPinch), { timeout: 8_000 })
-        .toBeGreaterThan(0.0001);
-      const afterPan = await readCamera(page);
-      expect(afterPan.pitch).toBeLessThan(10);
-      expect(Math.abs(afterPan.bearing)).toBeLessThan(0.5);
+      await expectPanResponds(page, gestures, anchor, afterPinch);
       await gestures.dispose();
     });
   }
